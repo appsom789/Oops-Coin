@@ -50,9 +50,7 @@ jobs:
       - name: Build Firebase Auth preview APK
         run: gradle -p source/oops-coin-android :app:assembleDebug --stacktrace
 
-      - name: Print preview signing certificate fingerprints
-        run: |
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -E 'SHA1:|SHA256:'
+|SHA256:'
 
       - name: Upload auth preview APK
         uses: actions/upload-artifact@v4
