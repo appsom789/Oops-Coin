@@ -17,8 +17,22 @@ section{scroll-margin-top:65px}.preview{border:2px dashed #9bb8dc;border-radius:
 .log{font-size:13px;border-bottom:1px solid var(--line);padding:10px 0}.hidden{display:none!important}
 @media(max-width:520px){.stats{grid-template-columns:1fr}.action{padding:19px}.action .emoji{min-width:66px;height:66px}}
 </style></head><body>
-<header><img src="https://raw.githubusercontent.com/appsom789/Oops-Coin/feature/firebase-auth-preview/source/oops-coin-android/app/src/main/res/drawable-nodpi/logo.png" alt="OOPS COIN app logo"><div><h1>OOPS COIN</h1><small>Admin Panel • Interactive UI Demo</small></div></header>
-<main><div class="notice"><b>DEMO ONLY:</b> Sample data and browser-only actions. Not connected to Firebase; do not use for real deposits, withdrawals, balances or account restrictions.</div>
+<header><img src="https://raw.githubusercontent.com/appsom789/Oops-Coin/feature/firebase-auth-preview/source/oops-coin-android/app/src/main/res/drawable-nodpi/logo.png" alt="OOPS COIN app logo"><div><h1>OOPS COIN</h1><small>Admin Panel • Secure Sign-in</small></div></header>
+<main>
+<section id="loginView" class="card" style="max-width:430px;margin:36px auto">
+  <h2 style="margin-top:4px">🔐 Admin Login</h2>
+  <p class="sub">Sign in with the authorized Firebase admin account.</p>
+  <form id="loginForm">
+    <label for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" required placeholder="Admin email">
+    <label for="adminPassword">Password</label><input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Password">
+    <button class="btn" id="loginButton" type="submit" style="width:100%">Secure Login</button>
+  </form>
+  <button class="btn light" id="resetPassword" type="button">Forgot password?</button>
+  <p id="authMessage" role="status" aria-live="polite" style="font-size:13px"></p>
+</section>
+<div id="adminApp" class="hidden">
+<div class="row" style="justify-content:flex-end"><span id="adminIdentity" class="sub"></span><button class="btn light" id="logoutButton" type="button">Logout</button></div>
+<div class="notice"><b>PRE-PRODUCTION:</b> Admin sign-in is connected to Firebase Authentication and checks the protected admins/{uid} record. Wallet, payment, task, notification and reporting actions remain demo-only until trusted backend functions are implemented.</div>
 <nav><button onclick="go('dashboard')">Dashboard</button><button onclick="go('users')">Users</button><button onclick="go('payments')">Payments</button><button onclick="go('offers')">Offers</button><button onclick="go('home')">Home Layout</button><button onclick="go('tasks')">Task Controls</button><button onclick="go('notifications')">Notifications</button><button onclick="go('reports')">Reports</button><button onclick="go('logs')">Activity Logs</button></nav>
 <section id="dashboard"><h2>🧭 Quick Actions</h2><p class="sub">Large buttons first, statistics below.</p>
 <button class="action" onclick="go('users')"><span class="emoji">👥</span><span><strong>Users Management</strong><small>Search users, open profiles, manage account controls</small></span></button>
@@ -38,10 +52,11 @@ section{scroll-margin-top:65px}.preview{border:2px dashed #9bb8dc;border-radius:
 <section id="notifications" class="hidden"><h2>🔔 Notifications</h2><div class="card"><label>Send to</label><select><option>All users</option><option>Selected users</option><option>One user</option></select><label>Notification title</label><input placeholder="Title"><label>Message</label><textarea placeholder="Write notification"></textarea><label>Schedule (optional)</label><input type="datetime-local"><button class="btn" onclick="demoAction('Send notification')">Send / Schedule (Demo)</button><h3>Notification history</h3><div class="item">Welcome announcement • Sample • Sent</div></div></section>
 <section id="reports" class="hidden"><h2>📊 Reports & Analytics</h2><div class="stats"><div class="stat"><small>Registrations today</small><b>24</b></div><div class="stat"><small>Active users</small><b>318</b></div><div class="stat"><small>Offer completions</small><b>92</b></div><div class="stat"><small>Referral joins</small><b>17</b></div></div><div class="card"><button class="btn light" onclick="demoAction('Export CSV/Excel')">Export CSV / Excel</button></div></section>
 <section id="logs" class="hidden"><h2>📜 Admin Activity Logs</h2><div id="audit"><div class="log">Demo initialized • No real admin actions recorded.</div></div></section>
+</div>
 </main>
 <script>
 const users=[['Ravi Kumar','OC101'],['Aman Singh','OC102'],['Neha Verma','OC103'],['Sahil','OC104']];let taskState={'Offerwall Tasks':true,'Ads Tasks':true,'Bot Tasks':true,'High Payout Tasks':true,'Course Offers':true,'LinkedIn Rent & Earn':true};
-function go(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+function go(id){document.querySelectorAll('#adminApp>section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
 function demoAction(a){alert(a+' is a UI demo only. Firebase backend is not connected.')}
 function filterUsers(){let q=document.getElementById('userSearch').value.toLowerCase();document.getElementById('userList').innerHTML=users.filter(u=>(u[0]+u[1]).toLowerCase().includes(q)).map(u=>'<div class="item row"><span><b>'+u[0]+'</b><br><small>'+u[1]+'</small></span><button class="btn light" onclick="openUser(\''+u[0]+'\')">Open Profile</button></div>').join('')}
 function openUser(n){document.getElementById('userName').textContent=n;document.getElementById('userDetail').classList.remove('hidden')}
@@ -50,4 +65,4 @@ function updatePlacement(){let v=document.getElementById('placement').value;docu
 function renderTasks(){document.getElementById('taskList').innerHTML=Object.entries(taskState).map(([n,on])=>'<div class="item row"><b>'+n+'</b><span><span class="pill '+(on?'':'off')+'">'+(on?'Active':'Stopped')+'</span> <button class="btn '+(on?'red':'')+'" onclick="taskAction(\''+n+'\','+on+')">'+(on?'Stop':'Start')+'</button></span></div>').join('')}
 function taskAction(name,currentlyOn){let target=name==='ALL'?Object.keys(taskState):[name];let action=currentlyOn?'STOP':'RESTORE';let reason=prompt('Reason for '+action+' '+(name==='ALL'?'ALL TASKS':name)+':');if(reason===null||!reason.trim())return;if(!confirm('Confirm '+action+' '+(name==='ALL'?'ALL TASKS':name)+'?'))return;target.forEach(k=>taskState[k]=!currentlyOn);renderTasks();let line=document.createElement('div');line.className='log';line.textContent=new Date().toLocaleString()+' • '+action+' • '+name+' • Reason: '+reason;document.getElementById('audit').prepend(line);alert('Demo state updated only. Not sent to Firebase.')}
 filterUsers();renderTasks();
-</script></body></html>
+</script><script type="module" src="./admin-auth.js"></script></body></html>
