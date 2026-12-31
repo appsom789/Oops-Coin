@@ -1,35 +1,40 @@
-# OOPS COIN Admin Panel Demo
+# OOPS COIN Admin Panel
 
-This is a static, interactive UI prototype only. It uses sample data and browser-local state. It is not connected to Firebase or any production service.
+A mobile-friendly admin panel prototype with Firebase Authentication sign-in and Firestore admin-allowlist verification.
 
-## Open
-Open `index.html` in a browser, or deploy this folder as a separate static site after reviewing the demo.
+## Admin sign-in
+- Uses Firebase Email/Password Authentication.
+- Keeps the session persistent in the browser.
+- Checks `admins/{Firebase Auth UID}` on every restored or new session.
+- Grants panel access only when the document exists and contains `role: "admin"` and `active: true`.
+- Includes logout and password-reset email.
+- Admin marker documents are never created or edited by this browser client.
 
-## Included
-- Large single-column action cards with icon actions above statistics
-- Existing OOPS COIN blue/green/purple theme and app logo embedded from the current app
-- Users list and sample user profile controls
-- Deposit and withdrawal review mockups
-- Offers with image upload preview and campaign categories
-- Home banner/content placement preview
-- Stop All Tasks plus independent Stop/Start controls per task section
-- Confirmation, reason prompt and local demo audit log
-- Notifications, history, reports, export placeholder and activity logs
+## Required Firebase setup
+1. Use Firebase project `oops-coin` and the registered web app `OOPS COIN Admin Panel`.
+2. Enable Email/Password in Authentication.
+3. Create the admin marker in Firebase Console at `admins/{exact Firebase Auth UID}` with `role` as String `admin` and `active` as Boolean `true`.
+4. Deploy the reviewed root `firestore.rules` using Firebase CLI after confirming the rules target the correct project.
 
-## Firestore security foundation
-The repository root now contains:
-- `firestore.rules`: deny-by-default rules; a signed-in user can only read their own `admins/{uid}` marker. Client-side create/update/delete of admin markers is blocked.
-- `firebase.json`: points Firebase CLI to that rules file.
+The browser client uses the public Firebase web configuration. Do not put service-account credentials, private keys, or privileged server secrets in this repository.
 
-**Do not deploy these rules yet if the Admin Panel or Android app already depends on reading/writing other Firestore collections.** They intentionally deny all application data except the user's own admin marker. Collection-specific rules and trusted backend endpoints must be designed and tested before production.
+## Firestore rules foundation
+The root `firestore.rules` allows an authenticated user to read only their own admin marker. Client writes to admin markers are blocked. All other Firestore reads/writes are denied until collection-specific rules are deliberately added.
 
-To deploy only after review, from the repository root with Firebase CLI authenticated to the correct project:
+From the repository root, after review and Firebase CLI login:
 ```bash
 firebase use oops-coin
 firebase deploy --only firestore:rules
 ```
 
-The admin marker must be created by the project owner in Firebase Console or a trusted server. For the admin account, document path must be `admins/{Firebase Authentication UID}` with `role: "admin"` (string) and `active: true` (boolean). Never let clients create or edit this document.
+## Not production-ready yet
+The following controls remain demo-only and do not change real accounts or money:
+- User bans, withdrawal locks, task locks and coin adjustments
+- Deposit verification and withdrawal payouts
+- Offers, home layout publishing and notifications
+- Reports and audit history
 
-## Safety
-No real account, wallet, deposit, withdrawal, notification, task or Firebase changes occur in the current UI demo. Privileged money operations must be enforced by trusted server-side code (for example callable Cloud Functions), with server-side daily limits, idempotency, immutable transaction ledger and audit logging. Never trust browser-only checks for balances or payouts.
+These require trusted server-side functions, server-enforced authorization, an immutable wallet ledger, idempotent payment handling, audit logging, and server-side ₹350 per-user-per-day withdrawal cap. Do not enable client writes to wallet balances or admin controls.
+
+## Included UI
+Dashboard, user management, deposits/withdrawals, offers/campaigns, home layout, global and per-task emergency controls, notifications, reports, and activity logs. Existing demo controls are intentionally labelled as non-production until backend functions are added.
