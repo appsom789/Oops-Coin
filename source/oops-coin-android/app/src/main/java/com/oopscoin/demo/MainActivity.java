@@ -12,36 +12,20 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.util.Log;
 
-import com.google.android.gms.auth.api.signin.GoogleSignIn;
-import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
-import com.google.android.gms.auth.api.signin.GoogleSignInClient;
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
-import com.google.android.gms.common.api.ApiException;
-import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.auth.GoogleAuthProvider;
 
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_FILE = 1;
-    private static final int REQUEST_GOOGLE = 9001;
     private WebView web;
     private ValueCallback<Uri[]> picker;
     private FirebaseAuth auth;
-    private GoogleSignInClient googleClient;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         auth = FirebaseAuth.getInstance();
-
-        GoogleSignInOptions options = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                .requestIdToken(getString(com.oopscoin.demo.R.string.default_web_client_id))
-                .requestEmail()
-                .build();
-        googleClient = GoogleSignIn.getClient(this, options);
-        Log.i("OopsGoogleAuth", "package=" + getPackageName() + ", webClientId=" + getString(com.oopscoin.demo.R.string.default_web_client_id));
 
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
@@ -67,6 +51,12 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (web != null) web.post(() -> web.evaluateJavascript(
+                "window.onAppResume && window.onAppResume()", null));
     }
 
     private void authResult(boolean ok, String message, FirebaseUser user) {
@@ -112,14 +102,8 @@ public class MainActivity extends Activity {
                             null));
         }
 
-        @JavascriptInterface public void googleSignIn() {
-            Log.i("OopsGoogleAuth", "Starting Google account chooser");
-            runOnUiThread(() -> startActivityForResult(googleClient.getSignInIntent(), REQUEST_GOOGLE));
-        }
-
         @JavascriptInterface public void logout() {
             auth.signOut();
-            googleClient.signOut();
             runOnUiThread(() -> authResult(true, "Logged out.", null));
         }
     }
@@ -130,20 +114,6 @@ public class MainActivity extends Activity {
             picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
             picker = null;
             return;
-        }
-        if (req == REQUEST_GOOGLE) {
-            try {
-                GoogleSignInAccount account = GoogleSignIn.getSignedInAccountFromIntent(data)
-                        .getResult(ApiException.class);
-                AuthCredential credential = GoogleAuthProvider.getCredential(account.getIdToken(), null);
-                auth.signInWithCredential(credential).addOnCompleteListener(task ->
-                        authResult(task.isSuccessful(),
-                                task.isSuccessful() ? "Google login successful." : safeMessage(task.getException()),
-                                task.isSuccessful() ? task.getResult().getUser() : null));
-            } catch (ApiException e) {
-                Log.e("OopsGoogleAuth", "Google Sign-In ApiException status=" + e.getStatusCode(), e);
-                authResult(false, "Google sign-in cancelled or failed: " + e.getStatusCode(), null);
-            }
         }
     }
 
