@@ -50,7 +50,6 @@ jobs:
       - name: Build Firebase Auth preview APK
         run: gradle -p source/oops-coin-android :app:assembleDebug --stacktrace
 
-|SHA256:'
 
       - name: Upload auth preview APK
         uses: actions/upload-artifact@v4
