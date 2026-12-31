@@ -27,6 +27,9 @@ firebase use oops-coin
 firebase deploy --only firestore:rules
 ```
 
+## Backend integration contract
+See [BACKEND_INTEGRATION_CONTRACT.md](./BACKEND_INTEGRATION_CONTRACT.md) for the proposed trusted-server endpoints, wallet/payment invariants, audit requirements, and release gates. These are implementation requirements, not deployed functions.
+
 ## Not production-ready yet
 The following controls remain demo-only and do not change real accounts or money:
 - User bans, withdrawal locks, task locks and coin adjustments
