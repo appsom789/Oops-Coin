@@ -10,6 +10,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.util.Log;
 
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
@@ -40,6 +41,7 @@ public class MainActivity extends Activity {
                 .requestEmail()
                 .build();
         googleClient = GoogleSignIn.getClient(this, options);
+        Log.i("OopsGoogleAuth", "package=" + getPackageName() + ", webClientId=" + getString(com.oopscoin.demo.R.string.default_web_client_id));
 
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
@@ -111,6 +113,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void googleSignIn() {
+            Log.i("OopsGoogleAuth", "Starting Google account chooser");
             runOnUiThread(() -> startActivityForResult(googleClient.getSignInIntent(), REQUEST_GOOGLE));
         }
 
@@ -138,6 +141,7 @@ public class MainActivity extends Activity {
                                 task.isSuccessful() ? "Google login successful." : safeMessage(task.getException()),
                                 task.isSuccessful() ? task.getResult().getUser() : null));
             } catch (ApiException e) {
+                Log.e("OopsGoogleAuth", "Google Sign-In ApiException status=" + e.getStatusCode(), e);
                 authResult(false, "Google sign-in cancelled or failed: " + e.getStatusCode(), null);
             }
         }
