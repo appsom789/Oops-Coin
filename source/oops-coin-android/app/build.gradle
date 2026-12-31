@@ -1,6 +1,20 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'com.google.gms.google-services'
+}
 android {
-  namespace 'com.oopscoin.demo'
-  compileSdk 34
-  defaultConfig { applicationId 'com.oopscoin.demo'; minSdk 23; targetSdk 34; versionCode 1; versionName '0.1-demo' }
+    namespace 'com.oopscoin.demo'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.oopscoin.demo'
+        minSdk 23
+        targetSdk 34
+        versionCode 2
+        versionName '0.2-auth-preview'
+    }
+}
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.android.gms:play-services-auth:21.3.0'
 }
