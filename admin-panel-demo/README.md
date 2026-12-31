@@ -40,4 +40,6 @@ The following controls remain demo-only and do not change real accounts or money
 These require trusted server-side functions, server-enforced authorization, an immutable wallet ledger, idempotent payment handling, audit logging, and server-side ₹350 per-user-per-day withdrawal cap. Do not enable client writes to wallet balances or admin controls.
 
 ## Included UI
-Dashboard, user management, deposits/withdrawals, offers/campaigns, home layout, global and per-task emergency controls, notifications, reports, and activity logs. Existing demo controls are intentionally labelled as non-production until backend functions are added.
+Dashboard, user management, deposits/withdrawals, offers, home layout, global and per-task emergency controls, notifications, reports, coin-adjustment preview, agent packages, LinkedIn Rent & Earn tier configuration, course-offer configuration, emergency centre, settings, and activity logs. Existing business actions remain demo-only until backend functions are added.
+
+Frontend and production acceptance checks: see [FRONTEND_QA_CHECKLIST.md](./FRONTEND_QA_CHECKLIST.md).
