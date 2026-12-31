@@ -77,15 +77,20 @@ jobs:
           data = json.loads(p.read_text())
           expected_package = "com.oopscoin.demo"
           expected_sha1 = "5ec88998c349a4e9130143d2bf852ad4c307c2e8"
+          expected_project_id = "oops-coin"
+          expected_project_number = "1063498955123"
+          expected_app_id = "1:1063498955123:android:3672b4f0e27aef58556d06"
+          project = data.get("project_info", {})
           clients = data.get("client", [])
-          matched_package = False
+          matched = []
           android_matches = []
           web_clients = []
           for client in clients:
               info = client.get("client_info", {})
               package = info.get("android_client_info", {}).get("package_name")
+              app_id = info.get("mobilesdk_app_id")
               if package == expected_package:
-                  matched_package = True
+                  matched.append((package, app_id))
               for oauth in client.get("oauth_client", []):
                   kind = oauth.get("client_type")
                   if kind == 1:
@@ -93,16 +98,20 @@ jobs:
                       android_matches.append((ai.get("package_name"), (ai.get("certificate_hash") or "").lower()))
                   elif kind == 3:
                       web_clients.append(oauth.get("client_id"))
-          print("Firebase package match:", matched_package)
+          print("Firebase project ID:", project.get("project_id"))
+          print("Firebase project number:", project.get("project_number"))
+          print("Matched Android app entries:", matched)
           print("Android OAuth entries:", android_matches)
-          print("Web OAuth client present:", bool(web_clients))
-          if not matched_package:
-              sys.exit("ERROR: Firebase config package name does not match applicationId.")
+          print("Web OAuth client IDs:", web_clients)
+          if project.get("project_id") != expected_project_id or str(project.get("project_number")) != expected_project_number:
+              sys.exit("ERROR: GOOGLE_SERVICES_JSON belongs to a different Firebase project.")
+          if (expected_package, expected_app_id) not in matched:
+              sys.exit("ERROR: Firebase Android app ID/package does not match OOPS COIN.")
           if not web_clients:
-              sys.exit("ERROR: Missing OAuth Web client (client_type 3); default_web_client_id cannot be generated.")
+              sys.exit("ERROR: Missing OAuth Web client (client_type 3).")
           if not any(pkg == expected_package and cert == expected_sha1 for pkg, cert in android_matches):
               sys.exit("ERROR: No Android OAuth client matches this APK package name and SHA-1.")
-          print("Firebase OAuth configuration matches the preview APK package and signing SHA-1.")
+          print("Firebase project, Android app, package, SHA-1 and Web OAuth presence validated.")
           PY
 
       - name: Build Firebase Auth preview APK
