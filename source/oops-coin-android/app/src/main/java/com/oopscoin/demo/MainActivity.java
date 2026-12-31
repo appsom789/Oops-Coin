@@ -17,6 +17,7 @@ import com.google.firebase.auth.FirebaseUser;
 
 import org.json.JSONObject;
 
+// Preview build: email/password Firebase authentication only; Google sign-in flow is disabled.
 public class MainActivity extends Activity {
     private static final int REQUEST_FILE = 1;
     private WebView web;
