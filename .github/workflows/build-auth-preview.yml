@@ -67,6 +67,44 @@ jobs:
           mkdir -p source/oops-coin-android/app
           printf '%s' "$GOOGLE_SERVICES_JSON" > source/oops-coin-android/app/google-services.json
 
+      - name: Validate Firebase OAuth configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, sys
+          p = pathlib.Path("source/oops-coin-android/app/google-services.json")
+          data = json.loads(p.read_text())
+          expected_package = "com.oopscoin.demo"
+          expected_sha1 = "5ec88998c349a4e9130143d2bf852ad4c307c2e8"
+          clients = data.get("client", [])
+          matched_package = False
+          android_matches = []
+          web_clients = []
+          for client in clients:
+              info = client.get("client_info", {})
+              package = info.get("android_client_info", {}).get("package_name")
+              if package == expected_package:
+                  matched_package = True
+              for oauth in client.get("oauth_client", []):
+                  kind = oauth.get("client_type")
+                  if kind == 1:
+                      ai = oauth.get("android_info", {})
+                      android_matches.append((ai.get("package_name"), (ai.get("certificate_hash") or "").lower()))
+                  elif kind == 3:
+                      web_clients.append(oauth.get("client_id"))
+          print("Firebase package match:", matched_package)
+          print("Android OAuth entries:", android_matches)
+          print("Web OAuth client present:", bool(web_clients))
+          if not matched_package:
+              sys.exit("ERROR: Firebase config package name does not match applicationId.")
+          if not web_clients:
+              sys.exit("ERROR: Missing OAuth Web client (client_type 3); default_web_client_id cannot be generated.")
+          if not any(pkg == expected_package and cert == expected_sha1 for pkg, cert in android_matches):
+              sys.exit("ERROR: No Android OAuth client matches this APK package name and SHA-1.")
+          print("Firebase OAuth configuration matches the preview APK package and signing SHA-1.")
+          PY
+
       - name: Build Firebase Auth preview APK
         run: gradle -p source/oops-coin-android :app:assembleDebug --stacktrace
 
