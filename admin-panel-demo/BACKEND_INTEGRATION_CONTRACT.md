@@ -10,6 +10,9 @@ This document defines the trusted-server boundary for the existing admin UI. It 
 - Every sensitive admin action requires a non-empty reason and explicit confirmation in the UI; the server must record actor, target, action, reason, timestamp, and before/after values.
 - Keep audit records append-only. Do not expose service-account credentials in this static site.
 
+## Implemented preview endpoints
+- `GET /.netlify/functions/admin-users`: verifies a Firebase ID token and active admin marker on the server, then returns up to 1,000 Firebase Authentication accounts with limited identity/metadata fields. This is an account directory only; it does not imply Firestore profiles, wallet balances, payment records, or restrictions are connected.
+
 ## Suggested callable/server endpoints
 | Endpoint | Required inputs | Server-side behavior |
 |---|---|---|
