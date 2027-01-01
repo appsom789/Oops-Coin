@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OOPS COIN • Admin Panel Demo</title>
+<style>
+:root{--navy:#102a5c;--blue:#0a55c4;--green:#10a866;--violet:#7b45c8;--ink:#0b2450;--muted:#62748f;--bg:#dcedff;--line:#dbe7f5;--white:#fff;--red:#d92d38}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#dcedff,#e2f6e6) fixed;color:var(--ink);font:15px 'DM Sans',Arial,sans-serif}
+header{background:linear-gradient(135deg,var(--navy),var(--blue) 58%,var(--green));color:#fff;padding:20px 16px 24px;display:flex;align-items:center;gap:14px;box-shadow:0 8px 25px #1b4b8a22}
+header img{width:64px;height:64px;object-fit:contain;border-radius:16px;background:#fff;padding:4px}header h1{font-size:22px;margin:0}header small{opacity:.85}
+main{max-width:760px;margin:auto;padding:14px 14px 60px}.notice{background:#fff8df;border:1px solid #f1d98b;border-radius:14px;padding:12px 14px;margin:14px 0;color:#725400;font-size:13px}
+h2{font-size:19px;margin:22px 2px 10px}.sub{color:var(--muted);font-size:13px;margin:0 2px 12px}
+.action{width:100%;display:flex;align-items:center;gap:16px;text-align:left;border:0;border-radius:22px;padding:18px;margin:12px 0;color:#fff;background:linear-gradient(100deg,var(--navy),var(--blue) 65%,#2b7bc4);box-shadow:0 8px 20px #1b4b8a26;cursor:pointer}
+.action:nth-of-type(2n){background:linear-gradient(100deg,#3d1a73,var(--violet))}.action .emoji{display:grid;place-items:center;min-width:62px;height:62px;border-radius:18px;background:#ffffff25;font-size:30px}.action strong{font-size:18px;display:block}.action small{display:block;margin-top:4px;opacity:.9;font-size:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#fff;border-radius:17px;padding:15px;box-shadow:0 4px 14px #1b4b8a12}.stat b{display:block;font-size:22px;margin-top:5px}.stat small{color:var(--muted)}
+.card{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 4px 14px #1b4b8a12}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.btn{border:0;border-radius:22px;padding:11px 15px;color:#fff;background:linear-gradient(90deg,#0a73f0,#10bd5c);font-weight:700;cursor:pointer}.btn.red{background:linear-gradient(90deg,#bd1e2d,#ef4444)}.btn.light{background:#eaf2ff;color:var(--blue)}input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;margin:6px 0 12px;color:var(--ink)}label{font-size:13px;font-weight:700}
+.item{border:1px solid var(--line);border-radius:14px;padding:13px;margin:9px 0}.pill{font-size:11px;border-radius:20px;padding:5px 9px;background:#e8f8ee;color:#087b43}.pill.off{background:#fff0f0;color:#bd1e2d}
+nav{display:flex;gap:7px;overflow:auto;padding:5px 0 12px;position:sticky;top:0;background:#dcedff;z-index:2}nav button{white-space:nowrap;border:1px solid #bfd3ed;border-radius:20px;padding:9px 13px;background:#fff;color:var(--ink);font-weight:700}
+section{scroll-margin-top:65px}.preview{border:2px dashed #9bb8dc;border-radius:16px;padding:16px;background:#f7fbff}.preview .banner{background:linear-gradient(120deg,#102a5c,#0a55c4 55%,#10a866);border-radius:14px;color:#fff;padding:20px;text-align:center;font-weight:800}.thumb{max-width:100%;max-height:160px;border-radius:12px;display:none;margin:8px 0}
+.log{font-size:13px;border-bottom:1px solid var(--line);padding:10px 0}.hidden{display:none!important}
+@media(max-width:520px){.stats{grid-template-columns:1fr}.action{padding:19px}.action .emoji{min-width:66px;height:66px}}
+</style></head><body>
+
+<div id="adminLoginGate" style="position:fixed;inset:0;z-index:9999;background:#dcedff;display:flex;align-items:center;justify-content:center;padding:20px">
+  <div class="card" style="width:100%;max-width:420px">
+    <h2 style="margin-top:4px">OOPS COIN Admin Login</h2>
+    <p class="sub">Local Firebase Emulator • Admin access only</p>
+    <label>Admin Email</label>
+    <input id="adminEmail" type="email" placeholder="Admin email">
+    <label>Password</label>
+    <input id="adminPassword" type="password" placeholder="Admin password">
+    <button class="btn" style="width:100%" onclick="adminLogin()">LOGIN</button>
+    <p id="adminAuthStatus" style="font-size:13px;margin-top:14px">Checking connection...</p>
+    <small>Use the local admin credentials already saved in your Termux project. Do not share the password.</small>
+  </div>
+</div>
+<header><img src="https://raw.githubusercontent.com/appsom789/Oops-Coin/feature/firebase-auth-preview/source/oops-coin-android/app/src/main/res/drawable-nodpi/logo.png" alt="OOPS COIN app logo"><div><h1>OOPS COIN</h1><small>Admin Panel • Interactive UI Demo</small></div></header>
+<main><div class="notice"><b>DEMO ONLY:</b> Sample data and browser-only actions. Not connected to Firebase; do not use for real deposits, withdrawals, balances or account restrictions.</div>
+<div style="display:flex;justify-content:flex-end;padding:8px 0"><button id="adminLogoutButton" class="btn light" onclick="adminLogout()">Admin Logout</button></div>
+<nav><button onclick="go('dashboard')">Dashboard</button><button onclick="go('users')">Users</button><button onclick="go('payments')">Payments</button><button onclick="go('offers')">Offers</button><button onclick="go('home')">Home Layout</button><button onclick="go('tasks')">Task Controls</button><button onclick="go('notifications')">Notifications</button><button onclick="go('reports')">Reports</button><button onclick="go('logs')">Activity Logs</button></nav>
+<section id="dashboard"><h2>🧭 Quick Actions</h2><p class="sub">Large buttons first, statistics below.</p>
+<button class="action" onclick="go('users')"><span class="emoji">👥</span><span><strong>Users Management</strong><small>Search users, open profiles, manage account controls</small></span></button>
+<button class="action" onclick="go('payments')"><span class="emoji">💳</span><span><strong>Deposits & Withdrawals</strong><small>Review UTRs, payment requests and statuses</small></span></button>
+<button class="action" onclick="go('offers')"><span class="emoji">🎁</span><span><strong>Offers & Campaigns</strong><small>Add offers, upload banners, edit or pause</small></span></button>
+<button class="action" onclick="go('home')"><span class="emoji">🖼️</span><span><strong>Home Screen & Banner Layout</strong><small>Preview where banners and content boxes appear</small></span></button>
+<button class="action" onclick="go('tasks')"><span class="emoji">🛡️</span><span><strong>Emergency Task Controls</strong><small>Stop all tasks or stop one selected section</small></span></button>
+<button class="action" onclick="go('notifications')"><span class="emoji">🔔</span><span><strong>Notifications</strong><small>Send to everyone, selected users or one user</small></span></button>
+<button class="action" onclick="go('reports')"><span class="emoji">📊</span><span><strong>Reports & Analytics</strong><small>Daily, weekly and monthly overview</small></span></button>
+<button class="action" onclick="go('logs')"><span class="emoji">📜</span><span><strong>Admin Activity Logs</strong><small>Review changes and sensitive actions</small></span></button>
+<h2>📈 Dashboard Numbers</h2><div class="stats"><div class="stat"><small>Total Users</small><b>1,248</b></div><div class="stat"><small>Total Deposits</small><b>₹82,450</b></div><div class="stat"><small>Total Withdrawals</small><b>₹31,200</b></div><div class="stat"><small>Total Live Coins</small><b>8,42,500</b></div><div class="stat"><small>Pending Deposits</small><b>08</b></div><div class="stat"><small>Pending Withdrawals</small><b>05</b></div></div></section>
+<section id="users" class="hidden"><h2>👥 Users Management</h2><input id="userSearch" placeholder="Search name or user ID" oninput="filterUsers()"><div id="userList"></div><div class="card hidden" id="userDetail"><div class="row"><h3 id="userName">User</h3><button class="btn light" onclick="document.getElementById('userDetail').classList.add('hidden')">Close</button></div><p>Total deposits: ₹2,000 • Withdrawals: ₹500 • Live coins: 1,500 • Referrals: 4</p><button class="btn light" onclick="demoAction('Temporary ban/unban')">Ban / Unban</button> <button class="btn light" onclick="demoAction('Stop/restore withdrawals')">Stop / Restore Withdrawals</button><button class="btn light" onclick="demoAction('Stop/restore tasks')">Stop / Restore Tasks</button><button class="btn light" onclick="demoAction('Coin adjustment')">Add / Deduct Coins</button></div></section>
+<section id="payments" class="hidden"><h2>💳 Deposits & Withdrawals</h2><div class="card"><h3>Deposit Requests</h3><div class="item">User OC102 • ₹500 • UTR 829104 • <span class="pill">Pending</span><p><button class="btn" onclick="demoAction('Verify deposit')">Verify</button> <button class="btn red" onclick="demoAction('Reject deposit')">Reject</button></p></div></div><div class="card"><h3>Withdrawal Requests</h3><div class="item">User OC108 • ₹300 • <span class="pill">Pending</span><p><button class="btn" onclick="demoAction('Mark withdrawal success')">Mark Success</button> <button class="btn red" onclick="demoAction('Mark withdrawal failed')">Mark Failed</button></p></div><small>Daily withdrawal cap: ₹350 per user (server-side enforcement required).</small></div></section>
+<section id="offers" class="hidden"><h2>🎁 Offers & Campaign Management</h2><div class="card"><label>Offer title</label><input placeholder="Enter offer title"><label>Description</label><textarea placeholder="Short offer details"></textarea><label>Offer banner / thumbnail image</label><input type="file" accept="image/*" onchange="showImage(this,'offerImg')"><img id="offerImg" class="thumb"><label>Offer link</label><input placeholder="https://..."><label>Reward coins</label><input type="number" placeholder="Coins"><label>Category</label><select><option>Campaign</option><option>Offerwall</option><option>Ads Task</option><option>Bot Task</option><option>High Payout</option><option>Course Offers</option><option>LinkedIn Rent & Earn</option><option>Other / Add New Section</option></select><label>Start date</label><input type="date"><label>End date</label><input type="date"><button class="btn" onclick="demoAction('Save offer')">Save Offer (Demo)</button></div><div class="card"><h3>Existing offers</h3><div class="item">Welcome Bonus <span class="pill">Enabled</span> <button class="btn light" onclick="demoAction('Edit offer')">Edit</button> <button class="btn light" onclick="demoAction('Disable offer')">Disable</button></div></div></section>
+<section id="home" class="hidden"><h2>🖼️ Home Screen Layout Preview</h2><p class="sub">Choose a placement to see the approximate location before publishing.</p><div class="card"><label>Placement</label><select id="placement" onchange="updatePlacement()"><option value="top">Top home banner</option><option value="middle">Middle content box</option><option value="high">High Payout section banner</option><option value="course">Course offer card</option><option value="footer">Bottom announcement strip</option></select><div class="preview"><small>APP HOME PREVIEW</small><div class="banner" id="layoutPreview">TOP HOME BANNER</div><p>Home content and app sections will appear around this placement.</p></div><label>Banner image</label><input type="file" accept="image/*" onchange="showImage(this,'homeImg')"><img id="homeImg" class="thumb"><label>Banner title / text</label><input placeholder="Enter banner heading"><button class="btn" onclick="demoAction('Publish home layout')">Preview / Publish (Demo)</button></div></section>
+<section id="tasks" class="hidden"><h2>🛡️ Emergency Task Controls</h2><div class="card"><h3>Stop All Tasks</h3><p>All task sections stop together. Other app areas such as wallet and profile are not affected.</p><button class="btn red" onclick="taskAction('ALL',true)">STOP ALL TASKS</button><button class="btn" onclick="taskAction('ALL',false)">RESTORE ALL TASKS</button></div><div class="card"><h3>Individual section controls</h3><p class="sub">Stopping one section does not stop the others.</p><div id="taskList"></div></div></section>
+<section id="notifications" class="hidden"><h2>🔔 Notifications</h2><div class="card"><label>Send to</label><select><option>All users</option><option>Selected users</option><option>One user</option></select><label>Notification title</label><input placeholder="Title"><label>Message</label><textarea placeholder="Write notification"></textarea><label>Schedule (optional)</label><input type="datetime-local"><button class="btn" onclick="demoAction('Send notification')">Send / Schedule (Demo)</button><h3>Notification history</h3><div class="item">Welcome announcement • Sample • Sent</div></div></section>
+<section id="reports" class="hidden"><h2>📊 Reports & Analytics</h2><div class="stats"><div class="stat"><small>Registrations today</small><b>24</b></div><div class="stat"><small>Active users</small><b>318</b></div><div class="stat"><small>Offer completions</small><b>92</b></div><div class="stat"><small>Referral joins</small><b>17</b></div></div><div class="card"><button class="btn light" onclick="demoAction('Export CSV/Excel')">Export CSV / Excel</button></div></section>
+<section id="logs" class="hidden"><h2>📜 Admin Activity Logs</h2><div id="audit"><div class="log">Demo initialized • No real admin actions recorded.</div></div></section>
+</main>
+<script>
+const users=[['Ravi Kumar','OC101'],['Aman Singh','OC102'],['Neha Verma','OC103'],['Sahil','OC104']];let taskState=null;
+function go(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+function demoAction(a){alert(a+' is a UI demo only. Firebase backend is not connected.')}
+function filterUsers(){let q=document.getElementById('userSearch').value.toLowerCase();document.getElementById('userList').innerHTML=users.filter(u=>(u[0]+u[1]).toLowerCase().includes(q)).map(u=>'<div class="item row"><span><b>'+u[0]+'</b><br><small>'+u[1]+'</small></span><button class="btn light" onclick="openUser(\''+u[0]+'\')">Open Profile</button></div>').join('')}
+function openUser(n){document.getElementById('userName').textContent=n;document.getElementById('userDetail').classList.remove('hidden')}
+function showImage(input,id){let f=input.files&&input.files[0];if(!f)return;let img=document.getElementById(id);img.src=URL.createObjectURL(f);img.style.display='block'}
+function updatePlacement(){let v=document.getElementById('placement').value;document.getElementById('layoutPreview').textContent=({'top':'TOP HOME BANNER','middle':'MIDDLE CONTENT BOX','high':'HIGH PAYOUT BANNER','course':'COURSE OFFER CARD','footer':'BOTTOM ANNOUNCEMENT STRIP'})[v]}
+function renderTasks(){
+ const list=document.getElementById('taskList');
+ if(!taskState){list.textContent='Loading saved task status from server...';return;}
+ list.innerHTML=Object.entries(taskState).map(([n,on])=>'<div class="item row"><b>'+n+'</b><span><span class="pill '+(on?'':'off')+'">'+(on?'Active':'Stopped')+'</span> <button class="btn '+(on?'red':'')+'" onclick="taskAction(\''+n+'\','+on+')">'+(on?'Stop':'Start')+'</button></span></div>').join('');
+}
+window.applyServerTaskState=function(data){
+ const keys={'Offerwall Tasks':'offerwall','Ads Tasks':'ads','Bot Tasks':'bot','High Payout Tasks':'highPayout','Course Offers':'courseOffers','LinkedIn Rent & Earn':'linkedinRentEarn'};
+ const sections=data.sections||{};
+ const next={};
+ Object.entries(keys).forEach(([name,key])=>{
+  const saved=sections[key];
+  next[name]=data.globalStop===true?false:(saved&&typeof saved.enabled==='boolean'?saved.enabled:true);
+ });
+ taskState=next;
+ renderTasks();
+};
+
+async function taskAction(name,currentlyOn){
+  if(!taskState){alert('Server se task status load hone ka wait karo.');return;}
+  const target=name==='ALL'?Object.keys(taskState):[name];
+  const action=currentlyOn?'STOP':'RESTORE';
+  const reason=prompt('Reason for '+action+' '+(name==='ALL'?'ALL TASKS':name)+':');
+  if(reason===null||!reason.trim())return;
+  if(!confirm('Confirm '+action+' '+(name==='ALL'?'ALL TASKS':name)+'?'))return;
+
+  const keys={
+    'Offerwall Tasks':'offerwall',
+    'Ads Tasks':'ads',
+    'Bot Tasks':'bot',
+    'High Payout Tasks':'highPayout',
+    'Course Offers':'courseOffers',
+    'LinkedIn Rent & Earn':'linkedinRentEarn'
+  };
+
+  try{
+    if(!window.adminApi) throw new Error('Firebase backend abhi load nahi hua.');
+    const taskKey=name==='ALL'?'ALL':keys[name];
+    if(!taskKey) throw new Error('Unknown task section: '+name);
+
+    const result=await window.adminApi.setTaskState(taskKey,!currentlyOn,reason.trim());
+    target.forEach(k=>taskState[k]=!currentlyOn);
+    renderTasks();
+
+    const line=document.createElement('div');
+    line.className='log';
+    line.textContent=new Date().toLocaleString()+' • '+action+' • '+name+' • Reason: '+reason+' • Server confirmed';
+    document.getElementById('audit').prepend(line);
+    alert(result.message||'Server ne task state update confirm kar diya.');
+  }catch(error){
+    alert('Backend action failed: '+(error.message||error.code||error));
+    console.error(error);
+  }
+}
+filterUsers();renderTasks();
+document.getElementById('adminPassword')?.addEventListener('keydown',e=>{if(e.key==='Enter')adminLogin()});
+</script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
+<script src="./firebase-config.js"></script></body></html>

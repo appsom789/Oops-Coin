@@ -1,0 +1,280 @@
+const admin = require("firebase-admin");
+
+const TASKS = [
+  "offerwall",
+  "ads",
+  "bot",
+  "highPayout",
+  "courseOffers",
+  "linkedinRentEarn"
+];
+
+function getAdmin() {
+  if (!admin.apps.length) {
+    const projectId = process.env.FIREBASE_PROJECT_ID;
+    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+    const privateKey = process.env.FIREBASE_PRIVATE_KEY;
+
+    if (!projectId || !clientEmail || !privateKey) {
+      throw new Error("Firebase environment variables are not configured.");
+    }
+
+    admin.initializeApp({
+      credential: admin.credential.cert({
+        projectId,
+        clientEmail,
+        privateKey: privateKey.replace(/\\n/g, "\n")
+      }),
+      projectId
+    });
+  }
+  return admin;
+}
+
+function response(statusCode, data) {
+  return {
+    statusCode,
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "https://oops-coin-admin.netlify.app",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Methods": "POST, OPTIONS"
+    },
+    body: JSON.stringify(data)
+  };
+}
+
+function validateReason(reason) {
+  if (typeof reason !== "string" ||
+      reason.trim().length < 5 ||
+      reason.trim().length > 500) {
+    throw new Error("Reason must contain 5 to 500 characters.");
+  }
+  return reason.trim();
+}
+
+exports.handler = async (event) => {
+  if (event.httpMethod === "OPTIONS") {
+    return response(200, { success: true });
+  }
+
+  if (event.httpMethod !== "POST") {
+    return response(405, { error: "POST required." });
+  }
+
+  try {
+    const authHeader = event.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : "";
+
+    if (!token) {
+      return response(401, { error: "Login required." });
+    }
+
+    const firebase = getAdmin();
+    const decoded = await firebase.auth().verifyIdToken(token);
+    const db = firebase.firestore();
+    const FieldValue = firebase.firestore.FieldValue;
+
+    const adminSnap = await db.collection("admins")
+      .doc(decoded.uid).get();
+
+    if (!adminSnap.exists ||
+        adminSnap.data().active !== true ||
+        adminSnap.data().role !== "admin") {
+      return response(403, { error: "Administrator access required." });
+    }
+
+    const body = JSON.parse(event.body || "{}");
+    const action = body.action;
+    const data = body.data || {};
+
+    if (action === "adminHealth") {
+      return response(200, {
+        success: true,
+        message: "OOPS COIN backend is responding.",
+        adminUid: decoded.uid
+      });
+    }
+
+    if (action === "adminGetTaskState") {
+      const snap = await db.collection("system")
+        .doc("taskControls").get();
+      const saved = snap.exists ? snap.data() : {};
+
+      return response(200, {
+        success: true,
+        globalStop: saved.globalStop === true,
+        sections: saved.sections || {},
+        adminUid: decoded.uid
+      });
+    }
+
+    if (action === "adminSetTaskState") {
+      const { taskKey, enabled } = data;
+      const reason = validateReason(data.reason);
+
+      if (typeof enabled !== "boolean") {
+        throw new Error("enabled must be true or false.");
+      }
+
+      if (taskKey !== "ALL" && !TASKS.includes(taskKey)) {
+        throw new Error("Unknown task section.");
+      }
+
+      const ref = db.collection("system").doc("taskControls");
+      const auditRef = db.collection("adminAuditLogs").doc();
+
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const old = snap.exists ? snap.data() : {};
+        const sections = old.sections || {};
+
+        if (taskKey === "ALL") {
+          const next = {};
+          for (const key of TASKS) {
+            next[key] = {
+              enabled,
+              updatedBy: decoded.uid,
+              reason,
+              updatedAt: FieldValue.serverTimestamp()
+            };
+          }
+
+          tx.set(ref, {
+            globalStop: !enabled,
+            sections: next,
+            updatedAt: FieldValue.serverTimestamp()
+          }, { merge: true });
+        } else {
+          tx.set(ref, {
+            globalStop: enabled ? false : old.globalStop === true,
+            sections: {
+              ...sections,
+              [taskKey]: {
+                enabled,
+                updatedBy: decoded.uid,
+                reason,
+                updatedAt: FieldValue.serverTimestamp()
+              }
+            },
+            updatedAt: FieldValue.serverTimestamp()
+          }, { merge: true });
+        }
+
+        tx.create(auditRef, {
+          action: enabled ? "TASK_START" : "TASK_STOP",
+          target: taskKey,
+          reason,
+          adminUid: decoded.uid,
+          createdAt: FieldValue.serverTimestamp()
+        });
+      });
+
+      return response(200, { success: true, taskKey, enabled });
+    }
+
+    if (action === "adminAdjustCoins") {
+      const {
+        targetUid, amount, direction, idempotencyKey
+      } = data;
+
+      const reason = validateReason(data.reason);
+
+      if (typeof targetUid !== "string" ||
+          !targetUid || targetUid.length > 128) {
+        throw new Error("Valid target user UID required.");
+      }
+
+      if (!Number.isSafeInteger(amount) ||
+          amount <= 0 || amount > 1000000) {
+        throw new Error("Invalid coin amount.");
+      }
+
+      if (!["ADD", "DEDUCT"].includes(direction)) {
+        throw new Error("Direction must be ADD or DEDUCT.");
+      }
+
+      if (typeof idempotencyKey !== "string" ||
+          !/^[a-zA-Z0-9_-]{12,100}$/.test(idempotencyKey)) {
+        throw new Error("Unique idempotency key required.");
+      }
+
+      const walletRef = db.collection("wallets").doc(targetUid);
+      const operationRef = db.collection("coinOperations").doc(idempotencyKey);
+      const ledgerRef = db.collection("coinLedger").doc(idempotencyKey);
+      const auditRef = db.collection("adminAuditLogs").doc();
+
+      let updatedBalance = 0;
+
+      await db.runTransaction(async (tx) => {
+        const operation = await tx.get(operationRef);
+        if (operation.exists) {
+          throw new Error("This coin operation was already processed.");
+        }
+
+        const wallet = await tx.get(walletRef);
+        const current = wallet.exists
+          ? wallet.data().balanceCoins || 0
+          : 0;
+
+        const next = direction === "ADD"
+          ? current + amount
+          : current - amount;
+
+        if (!Number.isSafeInteger(current) ||
+            current < 0 ||
+            !Number.isSafeInteger(next) ||
+            next < 0) {
+          throw new Error("Insufficient or invalid coin balance.");
+        }
+
+        updatedBalance = next;
+
+        tx.set(walletRef, {
+          balanceCoins: next,
+          updatedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        tx.create(operationRef, {
+          targetUid, amount, direction,
+          adminUid: decoded.uid,
+          createdAt: FieldValue.serverTimestamp()
+        });
+
+        tx.create(ledgerRef, {
+          targetUid, amount, direction,
+          balanceBefore: current,
+          balanceAfter: next,
+          reason,
+          adminUid: decoded.uid,
+          createdAt: FieldValue.serverTimestamp()
+        });
+
+        tx.create(auditRef, {
+          action: "COIN_" + direction,
+          targetUid, amount,
+          balanceBefore: current,
+          balanceAfter: next,
+          reason,
+          adminUid: decoded.uid,
+          createdAt: FieldValue.serverTimestamp()
+        });
+      });
+
+      return response(200, {
+        success: true,
+        balanceCoins: updatedBalance
+      });
+    }
+
+    return response(400, { error: "Unknown action." });
+
+  } catch (error) {
+    console.error("Admin API error:", error);
+    return response(400, {
+      error: error.message || "Server error."
+    });
+  }
+};

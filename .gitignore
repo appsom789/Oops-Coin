@@ -1,0 +1,14 @@
+.local-admin-credentials.txt
+node_modules/
+**/node_modules/
+.netlify/
+.env
+.env.*
+*.log
+*.backup*
+*.before-*
+*.module-backup
+*.compat-backup
+*.login-backup
+*serviceAccount*.json
+*service-account*.json
