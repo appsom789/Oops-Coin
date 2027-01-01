@@ -2,7 +2,7 @@ name: Build OOPS COIN APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, admin-panel-demo ]
   workflow_dispatch:
 
 permissions:
@@ -26,33 +26,36 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Extract Android project ZIP
+      - name: Select Android project source
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p unpacked
-          shopt -s nullglob
-          zips=( *.zip )
-          if [ ${#zips[@]} -eq 0 ]; then
-            echo "::error::No ZIP found at repository root."
-            exit 1
+          if [ -f "source/oops-coin-android/app/src/main/AndroidManifest.xml" ]; then
+            project_dir="source/oops-coin-android"
+          else
+            mkdir -p unpacked
+            shopt -s nullglob
+            zips=( *.zip )
+            if [ ${#zips[@]} -eq 0 ]; then
+              echo "::error::No Android source directory or ZIP found."
+              exit 1
+            fi
+            for zipfile in "${zips[@]}"; do
+              unzip -o -q "$zipfile" -d unpacked
+            done
+            manifest=$(find unpacked -type f -path '*/app/src/main/AndroidManifest.xml' -print -quit)
+            if [ -z "$manifest" ]; then
+              echo "::error::Could not find AndroidManifest.xml in ZIP."
+              exit 1
+            fi
+            project_dir="${manifest%/app/src/main/AndroidManifest.xml}"
           fi
-          for zipfile in "${zips[@]}"; do
-            unzip -o -q "$zipfile" -d unpacked
-          done
-          manifest=$(find unpacked -type f -path '*/app/src/main/AndroidManifest.xml' -print -quit)
-          if [ -z "$manifest" ]; then
-            echo "::error::Could not find app/src/main/AndroidManifest.xml in uploaded ZIP."
-            find unpacked -maxdepth 4 -type f | head -200
-            exit 1
-          fi
-          project_dir="${manifest%/app/src/main/AndroidManifest.xml}"
-          echo "PROJECT_DIR=$project_dir" >> "$GITHUB_ENV"
-          echo "Found Android project at: $project_dir"
           if [ ! -f "$project_dir/settings.gradle" ] && [ ! -f "$project_dir/settings.gradle.kts" ]; then
-            echo "::error::Gradle settings file not found in project root: $project_dir"
+            echo "::error::Gradle settings file not found in $project_dir"
             exit 1
           fi
+          echo "PROJECT_DIR=$project_dir" >> "$GITHUB_ENV"
+          echo "Building Android project from: $project_dir"
 
       - name: Configure Firebase Android file
         env:
@@ -66,7 +69,6 @@ jobs:
           fi
           mkdir -p "$PROJECT_DIR/app"
           printf '%s' "$GOOGLE_SERVICES_JSON" > "$PROJECT_DIR/app/google-services.json"
-          echo "Firebase Android configuration file created."
 
       - name: Build debug APK
         run: gradle -p "$PROJECT_DIR" :app:assembleDebug --stacktrace
