@@ -14,6 +14,8 @@ import android.util.Log;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.android.gms.tasks.Tasks;
+import java.util.concurrent.TimeUnit;
 
 import org.json.JSONObject;
 
@@ -80,6 +82,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String getCurrentEmail() {
             FirebaseUser user = auth.getCurrentUser();
             return user == null || user.getEmail() == null ? "" : user.getEmail();
+        }
+
+        @JavascriptInterface public String getIdToken() {
+            FirebaseUser user = auth.getCurrentUser();
+            if (user == null) return "";
+            try {
+                return Tasks.await(user.getIdToken(false), 10, TimeUnit.SECONDS).getToken();
+            } catch (Exception e) {
+                Log.w("OopsCoin", "Could not obtain Firebase ID token for inbox request", e);
+                return "";
+            }
         }
 
         @JavascriptInterface public void login(String email, String password) {
