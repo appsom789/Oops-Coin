@@ -87,6 +87,9 @@ async function adminApi(path, body) {
 }
 window.adminTaskAction=({name,enabled,reason})=>adminApi("admin-task-action",{name,enabled,reason,confirm:true});
 window.refreshAdminControls=async()=>{const r=await adminApi("admin-task-state");window.applyServerTaskState?.(r.tasks||{});window.renderServerAuditLogs?.(r.auditLogs||[]);};
+window.adminNotificationSend=({title,message,audience,targetUid})=>adminApi("admin-notification-send",{title,message,audience,targetUid,confirm:true});
+window.refreshNotificationHistory=async()=>{const r=await adminApi("admin-notification-history");window.renderNotificationHistory?.(r.notifications||[]);};
+
 
 
 form.addEventListener("submit", async (event) => {
