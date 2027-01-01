@@ -58,8 +58,24 @@ section{scroll-margin-top:65px}.preview{border:2px dashed #9bb8dc;border-radius:
 const users=[['Ravi Kumar','OC101'],['Aman Singh','OC102'],['Neha Verma','OC103'],['Sahil','OC104']];let taskState=null;
 function go(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
 function demoAction(a){alert(a+' is a UI demo only. Firebase backend is not connected.')}
-function filterUsers(){let q=document.getElementById('userSearch').value.toLowerCase();document.getElementById('userList').innerHTML=users.filter(u=>(u[0]+u[1]).toLowerCase().includes(q)).map(u=>'<div class="item row"><span><b>'+u[0]+'</b><br><small>'+u[1]+'</small></span><button class="btn light" onclick="openUser(\''+u[0]+'\')">Open Profile</button></div>').join('')}
-function openUser(n){document.getElementById('userName').textContent=n;document.getElementById('userDetail').classList.remove('hidden')}
+function esc(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function loadUsers(){
+ const list=document.getElementById('userList');list.textContent='Firebase se users load ho rahe hain...';
+ try{const result=await window.adminApi.listUsers();users=result.users||[];filterUsers();}
+ catch(e){list.textContent='Users load nahi hue: '+(e.message||e);console.error(e);}
+}
+function filterUsers(){
+ const q=document.getElementById('userSearch').value.toLowerCase();
+ const found=users.filter(u=>(u.uid+' '+u.email+' '+u.displayName).toLowerCase().includes(q));
+ document.getElementById('userList').innerHTML=found.length?found.map((u,i)=>'<div class="item row"><span><b>'+esc(u.displayName||'No display name')+'</b><br><small>'+esc(u.email||'No email')+'<br>UID: '+esc(u.uid)+'</small></span><button class="btn light" onclick="openUser('+i+')">Open Profile</button></div>').join(''):'No matching Firebase Auth users.';
+}
+function openUser(i){
+ const u=users.filter(x=>(x.uid+' '+x.email+' '+x.displayName).toLowerCase().includes(document.getElementById('userSearch').value.toLowerCase()))[i];
+ if(!u)return;
+ document.getElementById('userName').textContent=u.displayName||u.email||u.uid;
+ document.getElementById('userDetail').querySelector('p').textContent='UID: '+u.uid+' • Created: '+(u.createdAt||'Unknown')+' • Last sign-in: '+(u.lastSignInAt||'Never recorded')+' • Email verified: '+(u.emailVerified?'Yes':'No')+' • Account: '+(u.disabled?'Disabled':'Enabled');
+ document.getElementById('userDetail').classList.remove('hidden');
+}
 function showImage(input,id){let f=input.files&&input.files[0];if(!f)return;let img=document.getElementById(id);img.src=URL.createObjectURL(f);img.style.display='block'}
 function updatePlacement(){let v=document.getElementById('placement').value;document.getElementById('layoutPreview').textContent=({'top':'TOP HOME BANNER','middle':'MIDDLE CONTENT BOX','high':'HIGH PAYOUT BANNER','course':'COURSE OFFER CARD','footer':'BOTTOM ANNOUNCEMENT STRIP'})[v]}
 function renderTasks(){
@@ -115,7 +131,7 @@ async function taskAction(name,currentlyOn){
     console.error(error);
   }
 }
-filterUsers();renderTasks();
+renderTasks();
 document.getElementById('adminPassword')?.addEventListener('keydown',e=>{if(e.key==='Enter')adminLogin()});
 </script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
