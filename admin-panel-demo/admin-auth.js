@@ -109,6 +109,7 @@ form.addEventListener("submit", async (event) => {
     adminApp.classList.remove("hidden");
     document.getElementById("adminIdentity").textContent = credential.user.email || credential.user.uid;
     loadRealUsers(credential.user).catch(error => window.renderUsersError?.(error.message));
+    window.refreshAdminControls?.().catch(error => console.warn("Admin controls unavailable:", error.message));
   } catch (error) {
     showLogin("Diagnostic error: " + (error?.message || errorCode(error)));
   } finally {
@@ -145,6 +146,7 @@ onAuthStateChanged(auth, async (user) => {
     adminApp.classList.remove("hidden");
     document.getElementById("adminIdentity").textContent = user.email || user.uid;
     loadRealUsers(user).catch(error => window.renderUsersError?.(error.message));
+    window.refreshAdminControls?.().catch(error => console.warn("Admin controls unavailable:", error.message));
   } catch (error) {
     await signOut(auth);
     showLogin("Admin verification diagnostic error: " + (error?.message || errorCode(error)));
