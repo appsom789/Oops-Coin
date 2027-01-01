@@ -74,6 +74,7 @@
           auth.signInWithEmailAndPassword(email, password),
         logout: () => auth.signOut(),
         health: () => callAdmin("adminHealth"),
+        listUsers: () => callAdmin("adminListUsers"),
         getTaskState: () => callAdmin("adminGetTaskState"),
         setTaskState: (taskKey, enabled, reason) =>
           callAdmin("adminSetTaskState", { taskKey, enabled, reason }),
@@ -100,6 +101,7 @@
           }
           document.getElementById("adminLoginGate")?.classList.add("hidden");
           const result = await window.adminApi.health();
+          await window.loadUsers();
           status("Connected • " + (result.message || "Admin backend ready"));
           try {
             const savedTasks = await window.adminApi.getTaskState();
