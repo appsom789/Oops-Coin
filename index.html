@@ -3,29 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="OOPS COIN">
-  <title>OOPS COIN</title>
+  <meta name="theme-color" content="#10172a">
+  <meta name="description" content="OOPS COIN — official app website and contact information.">
+  <title>OOPS COIN | Official Website</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #f5f7fb;
-      color: #172033;
-      font-family: Arial, Helvetica, sans-serif;
-    }
-    h1 {
-      margin: 0;
-      padding: 24px;
-      font-size: clamp(2.5rem, 10vw, 5rem);
-      letter-spacing: .06em;
-      text-align: center;
-    }
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#121b31;--text:#f5f7ff;--muted:#aab5cc;--accent:#8b7cff;--line:rgba(255,255,255,.11)}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:radial-gradient(ellipse at 80% 0%,#252052 0,transparent 38%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;line-height:1.6}
+    a{color:inherit;text-decoration:none}
+    .wrap{width:min(1100px,calc(100% - 40px));margin:auto}
+    header{position:sticky;top:0;z-index:5;background:rgba(11,16,32,.82);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+    nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.08em}
+    .mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#9b8cff,#5b49d8);box-shadow:0 8px 28px #6655d455;font-weight:900;color:white}
+    .links{display:flex;gap:26px;color:var(--muted);font-size:14px}
+    .links a:hover,.mail:hover{color:white}
+    .hero{padding:104px 0 92px;display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:45px}
+    .eyebrow{display:inline-flex;padding:7px 12px;border:1px solid #8b7cff66;border-radius:999px;color:#c9c2ff;background:#8b7cff16;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+    h1{font-size:clamp(48px,8vw,82px);line-height:1.02;letter-spacing:-.055em;margin:22px 0}
+    .gradient{background:linear-gradient(100deg,#fff 15%,#b8adff 75%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lead{max-width:600px;color:var(--muted);font-size:18px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 19px;border-radius:12px;font-weight:700;font-size:14px;border:1px solid var(--line)}
+    .primary{background:linear-gradient(135deg,#9182ff,#6552df);border:0;box-shadow:0 10px 30px #6b5be044}
+    .secondary{background:#ffffff08}
+    .visual{min-height:300px;border:1px solid var(--line);border-radius:30px;background:linear-gradient(145deg,#1c2745,#11182b);display:grid;place-items:center;position:relative;overflow:hidden}
+    .visual:before,.visual:after{content:"";position:absolute;border-radius:50%;filter:blur(2px)}
+    .visual:before{width:240px;height:240px;background:#7866ff33;top:-90px;right:-60px}
+    .visual:after{width:180px;height:180px;background:#36c9ba22;bottom:-80px;left:-50px}
+    .coin{width:160px;height:160px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#b6aaff,#6755db 65%,#4634b4);border:8px solid #d4ceff66;box-shadow:0 25px 70px #0008,inset 0 3px 12px #fff8;font-size:46px;font-weight:900;letter-spacing:-.08em;z-index:1}
+    section{padding:70px 0}
+    .section-title{font-size:clamp(30px,5vw,42px);letter-spacing:-.04em;margin:0 0 12px}
+    .section-copy{color:var(--muted);max-width:680px;margin:0}
+    .card{margin-top:28px;padding:30px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,#ffffff0c,#ffffff05)}
+    .contact-row{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+    .mail{font-size:clamp(18px,3vw,24px);font-weight:750;color:#c7beff;overflow-wrap:anywhere}
+    footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-size:13px}
+    @media(max-width:760px){.hero{grid-template-columns:1fr;padding:72px 0 55px}.visual{min-height:240px}.links{gap:14px;font-size:13px}.links a:nth-child(2){display:none}.contact-row{align-items:flex-start}}
   </style>
 </head>
 <body>
-  <main><h1>OOPS COIN</h1></main>
+  <header>
+    <div class="wrap">
+      <nav aria-label="Main navigation">
+        <a class="brand" href="#home"><span class="mark" aria-hidden="true">OC</span><span>OOPS COIN</span></a>
+        <div class="links"><a href="#about">About</a><a href="#contact">Contact Us</a></div>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="wrap hero" id="home">
+      <div>
+        <span class="eyebrow">Official website</span>
+        <h1><span class="gradient">OOPS COIN</span></h1>
+        <p class="lead">Welcome to the official OOPS COIN website. Find our app information and contact details here.</p>
+        <div class="actions"><a class="btn primary" href="#contact">Contact Us</a><a class="btn secondary" href="#about">Learn More</a></div>
+      </div>
+      <div class="visual" aria-label="OOPS COIN brand artwork"><div class="coin">OC</div></div>
+    </section>
+    <section class="wrap" id="about">
+      <h2 class="section-title">About OOPS COIN</h2>
+      <p class="section-copy">OOPS COIN is presented through this official website. For questions about the app, support, or business enquiries, please contact us using the email below.</p>
+    </section>
+    <section class="wrap" id="contact">
+      <h2 class="section-title">Contact Us</h2>
+      <p class="section-copy">Have a question or business enquiry? Get in touch with the OOPS COIN team.</p>
+      <div class="card contact-row">
+        <div><div style="color:var(--muted);font-size:13px;margin-bottom:7px">EMAIL SUPPORT</div><a class="mail" href="mailto:appsom789@gmail.com">appsom789@gmail.com</a></div>
+        <a class="btn primary" href="mailto:appsom789@gmail.com">Send Email ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap">© <span id="year">2027</span> OOPS COIN. All rights reserved.</div></footer>
 </body>
 </html>
