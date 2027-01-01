@@ -49,6 +49,21 @@ async function verifyAdmin(user) {
   return result.ok === true && result.uid === user.uid && result.role === "admin" && result.active === true;
 }
 
+async function loadRealUsers(user) {
+  const idToken = await user.getIdToken();
+  const response = await fetch("/.netlify/functions/admin-users", {
+    headers: { authorization: "Bearer " + idToken }
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.ok !== true) throw new Error(result.error || "users-load-failed");
+  window.renderRealUsers?.(result.users || [], result.truncated === true);
+}
+window.refreshAdminUsers = async () => {
+  const user = auth.currentUser;
+  if (!user) throw new Error("admin-not-signed-in");
+  await loadRealUsers(user);
+};
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   loginButton.disabled = true;
@@ -68,6 +83,7 @@ form.addEventListener("submit", async (event) => {
     loginView.classList.add("hidden");
     adminApp.classList.remove("hidden");
     document.getElementById("adminIdentity").textContent = credential.user.email || credential.user.uid;
+    loadRealUsers(credential.user).catch(error => window.renderUsersError?.(error.message));
   } catch (error) {
     showLogin("Diagnostic error: " + (error?.message || errorCode(error)));
   } finally {
@@ -103,6 +119,7 @@ onAuthStateChanged(auth, async (user) => {
     loginView.classList.add("hidden");
     adminApp.classList.remove("hidden");
     document.getElementById("adminIdentity").textContent = user.email || user.uid;
+    loadRealUsers(user).catch(error => window.renderUsersError?.(error.message));
   } catch (error) {
     await signOut(auth);
     showLogin("Admin verification diagnostic error: " + (error?.message || errorCode(error)));
