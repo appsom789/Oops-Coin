@@ -55,11 +55,11 @@ section{scroll-margin-top:65px}.preview{border:2px dashed #9bb8dc;border-radius:
 <section id="logs" class="hidden"><h2>📜 Admin Activity Logs</h2><div id="audit"><div class="log">Demo initialized • No real admin actions recorded.</div></div></section>
 </main>
 <script>
-const users=[['Ravi Kumar','OC101'],['Aman Singh','OC102'],['Neha Verma','OC103'],['Sahil','OC104']];let taskState=null;
+let users=[];let taskState=null;
 function go(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
 function demoAction(a){alert(a+' is a UI demo only. Firebase backend is not connected.')}
 function esc(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function loadUsers(){
+window.loadUsers = async function(){
  const list=document.getElementById('userList');list.textContent='Firebase se users load ho rahe hain...';
  try{const result=await window.adminApi.listUsers();users=result.users||[];filterUsers();}
  catch(e){list.textContent='Users load nahi hue: '+(e.message||e);console.error(e);}
