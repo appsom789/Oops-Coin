@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // An authenticated user may read only their own admin marker.
+    // Admin markers must be created/changed manually by a trusted project owner
+    // in Firebase Console or by a trusted server, never by the client app.
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Default deny: all application data remains inaccessible until
+    // collection-specific, least-privilege rules and trusted backend actions
+    // have been implemented and tested.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
