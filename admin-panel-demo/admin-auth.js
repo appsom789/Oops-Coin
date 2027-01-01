@@ -33,6 +33,9 @@ function showLogin(text = "") {
   adminApp.classList.add("hidden");
   showMessage(text, Boolean(text));
 }
+function errorCode(error) {
+  return error?.code || error?.name || "unknown-error";
+}
 async function verifyAdmin(user) {
   const marker = await getDoc(doc(db, "admins", user.uid));
   if (!marker.exists()) return false;
@@ -60,12 +63,7 @@ form.addEventListener("submit", async (event) => {
     adminApp.classList.remove("hidden");
     document.getElementById("adminIdentity").textContent = credential.user.email || credential.user.uid;
   } catch (error) {
-    const friendly = {
-      "auth/invalid-credential": "Email ya password galat hai.",
-      "auth/too-many-requests": "Bahut attempts hue. Thodi der baad try karein.",
-      "auth/network-request-failed": "Internet connection check karein."
-    };
-    showLogin(friendly[error.code] || "Login nahi ho paya. Details aur Firebase setup check karein.");
+    showLogin("Diagnostic error: " + errorCode(error));
   } finally {
     loginButton.disabled = false;
     loginButton.textContent = "Secure Login";
@@ -78,8 +76,8 @@ document.getElementById("resetPassword").addEventListener("click", async () => {
   try {
     await sendPasswordResetEmail(auth, email);
     showMessage("Password reset email bhej diya gaya.");
-  } catch {
-    showMessage("Reset email nahi bhej paye. Email aur Firebase settings check karein.", true);
+  } catch (error) {
+    showMessage("Reset diagnostic error: " + errorCode(error), true);
   }
 });
 
@@ -99,8 +97,8 @@ onAuthStateChanged(auth, async (user) => {
     loginView.classList.add("hidden");
     adminApp.classList.remove("hidden");
     document.getElementById("adminIdentity").textContent = user.email || user.uid;
-  } catch {
+  } catch (error) {
     await signOut(auth);
-    showLogin("Admin verification failed. Check Firestore rules and connection.");
+    showLogin("Admin verification diagnostic error: " + errorCode(error));
   }
 });
