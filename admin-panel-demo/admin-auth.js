@@ -89,6 +89,7 @@ window.adminTaskAction=({name,enabled,reason})=>adminApi("admin-task-action",{na
 window.refreshAdminControls=async()=>{const r=await adminApi("admin-task-state");window.applyServerTaskState?.(r.tasks||{});window.renderServerAuditLogs?.(r.auditLogs||[]);};
 window.adminNotificationSend=({title,message,audience,targetUid})=>adminApi("admin-notification-send",{title,message,audience,targetUid,confirm:true});
 window.refreshNotificationHistory=async()=>{const r=await adminApi("admin-notification-history");window.renderNotificationHistory?.(r.notifications||[]);};
+window.loadAdminNotificationHistory=()=>window.refreshNotificationHistory?.().catch(error=>console.warn("Notification history unavailable:",error.message));
 
 
 
@@ -113,6 +114,7 @@ form.addEventListener("submit", async (event) => {
     document.getElementById("adminIdentity").textContent = credential.user.email || credential.user.uid;
     loadRealUsers(credential.user).catch(error => window.renderUsersError?.(error.message));
     window.refreshAdminControls?.().catch(error => console.warn("Admin controls unavailable:", error.message));
+    window.loadAdminNotificationHistory?.();
   } catch (error) {
     showLogin("Diagnostic error: " + (error?.message || errorCode(error)));
   } finally {
@@ -150,6 +152,7 @@ onAuthStateChanged(auth, async (user) => {
     document.getElementById("adminIdentity").textContent = user.email || user.uid;
     loadRealUsers(user).catch(error => window.renderUsersError?.(error.message));
     window.refreshAdminControls?.().catch(error => console.warn("Admin controls unavailable:", error.message));
+    window.loadAdminNotificationHistory?.();
   } catch (error) {
     await signOut(auth);
     showLogin("Admin verification diagnostic error: " + (error?.message || errorCode(error)));
