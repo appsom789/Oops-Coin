@@ -3,7 +3,6 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
   sendPasswordResetEmail, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCt1kVQRO-P6OXU5r2QbVE09OYWB-bx3oA",
@@ -17,7 +16,6 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
 const loginView = document.getElementById("loginView");
 const adminApp = document.getElementById("adminApp");
 const form = document.getElementById("loginForm");
@@ -37,10 +35,18 @@ function errorCode(error) {
   return error?.code || error?.name || "unknown-error";
 }
 async function verifyAdmin(user) {
-  const marker = await getDoc(doc(db, "admins", user.uid));
-  if (!marker.exists()) return false;
-  const data = marker.data();
-  return data.role === "admin" && data.active === true;
+  const idToken = await user.getIdToken();
+  const response = await fetch("/.netlify/functions/admin-session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ idToken })
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error || "admin-backend-verification-failed");
+  }
+  const result = await response.json();
+  return result.ok === true && result.uid === user.uid && result.role === "admin" && result.active === true;
 }
 
 form.addEventListener("submit", async (event) => {
@@ -63,7 +69,7 @@ form.addEventListener("submit", async (event) => {
     adminApp.classList.remove("hidden");
     document.getElementById("adminIdentity").textContent = credential.user.email || credential.user.uid;
   } catch (error) {
-    showLogin("Diagnostic error: " + errorCode(error));
+    showLogin("Diagnostic error: " + (error?.message || errorCode(error)));
   } finally {
     loginButton.disabled = false;
     loginButton.textContent = "Secure Login";
@@ -99,6 +105,6 @@ onAuthStateChanged(auth, async (user) => {
     document.getElementById("adminIdentity").textContent = user.email || user.uid;
   } catch (error) {
     await signOut(auth);
-    showLogin("Admin verification diagnostic error: " + errorCode(error));
+    showLogin("Admin verification diagnostic error: " + (error?.message || errorCode(error)));
   }
 });
