@@ -58,6 +58,20 @@ async function loadRealUsers(user) {
   if (!response.ok || result.ok !== true) throw new Error(result.error || "users-load-failed");
   window.renderRealUsers?.(result.users || [], result.truncated === true);
 }
+window.adminUserAction = async ({ uid, action, reason }) => {
+  const user = auth.currentUser;
+  if (!user) throw new Error("admin-not-signed-in");
+  const idToken = await user.getIdToken();
+  const response = await fetch("/.netlify/functions/admin-user-action", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + idToken },
+    body: JSON.stringify({ uid, action, reason, confirm: true })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.ok !== true) throw new Error(result.error || "user-action-failed");
+  return result;
+};
+
 window.refreshAdminUsers = async () => {
   const user = auth.currentUser;
   if (!user) throw new Error("admin-not-signed-in");
