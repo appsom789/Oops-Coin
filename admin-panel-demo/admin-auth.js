@@ -77,6 +77,17 @@ window.refreshAdminUsers = async () => {
   if (!user) throw new Error("admin-not-signed-in");
   await loadRealUsers(user);
 };
+async function adminApi(path, body) {
+ const user=auth.currentUser;if(!user)throw new Error("admin-not-signed-in");
+ const token=await user.getIdToken();
+ const response=await fetch("/.netlify/functions/"+path,{method:body?"POST":"GET",headers:{authorization:"Bearer "+token,...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||result.ok!==true)throw new Error(result.error||"admin-request-failed");
+ return result;
+}
+window.adminTaskAction=({name,enabled,reason})=>adminApi("admin-task-action",{name,enabled,reason,confirm:true});
+window.refreshAdminControls=async()=>{const r=await adminApi("admin-task-state");window.applyServerTaskState?.(r.tasks||{});window.renderServerAuditLogs?.(r.auditLogs||[]);};
+
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
