@@ -12,6 +12,7 @@ This document defines the trusted-server boundary for the existing admin UI. It 
 
 ## Implemented preview endpoints
 - `GET /.netlify/functions/admin-users`: verifies a Firebase ID token and active admin marker on the server, then returns up to 1,000 Firebase Authentication accounts with limited identity/metadata fields. This is an account directory only; it does not imply Firestore profiles, wallet balances, payment records, or restrictions are connected.
+- `POST /.netlify/functions/admin-user-action`: accepts `uid`, `action` (`ban` or `unban`), `reason`, and `confirm: true`; verifies the active admin server-side, blocks self-action and changes to another active admin, updates Firebase Authentication `disabled` state, and records the actor/target/reason/before-after state in `adminAuditLogs`. A ban remains in effect until an admin manually unbans the account; automatic timed expiry is not implemented. This action does not yet stop app features that do not require Firebase Authentication.
 
 ## Suggested callable/server endpoints
 | Endpoint | Required inputs | Server-side behavior |
