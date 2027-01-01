@@ -90,6 +90,20 @@ exports.handler = async (event) => {
     const action = body.action;
     const data = body.data || {};
 
+    if (action === "adminListUsers") {
+      const page = await firebase.auth().listUsers(1000);
+      const users = page.users.map((u) => ({
+        uid: u.uid,
+        email: u.email || "",
+        displayName: u.displayName || "",
+        createdAt: u.metadata.creationTime || "",
+        lastSignInAt: u.metadata.lastSignInTime || "",
+        disabled: u.disabled === true,
+        emailVerified: u.emailVerified === true
+      }));
+      return response(200, { success: true, users, pageToken: page.pageToken || null });
+    }
+
     if (action === "adminHealth") {
       return response(200, {
         success: true,
