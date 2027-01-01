@@ -20,7 +20,7 @@ export function getAdminApp() {
 
 export async function requireAdmin(event) {
   const header = event.headers?.authorization || event.headers?.Authorization || "";
-  const match = /^Bearer\\s+(.+)$/i.exec(header);
+  const match = /^Bearer\s+(.+)$/i.exec(header);
   if (!match) {
     const error = new Error("missing-admin-token");
     error.statusCode = 401;
