@@ -241,7 +241,7 @@ async function loadSectionData(v){
    const box=$("referralData");if(box)box.innerHTML='<div class="g center"><h2>🎀 '+r.total+' Referrals</h2>Reward coins: '+r.rewardCoins+'</div>'+c('Your code<h2>'+escHtml(r.code)+'</h2>'+btn('Copy referral code','copyReferralCode()')+'<small>Signup attribution abhi enable nahi hai; isliye naye signups ko reward count nahi kiya jayega.</small>')+'<h3>Referral history</h3>'+((r.referrals||[]).map(x=>c(escHtml(x.status)+' · '+Number(x.rewardCoins||0)+' Coins')).join('')||c('Abhi koi verified referral nahi.'));
    window.currentReferralCode=r.code;
   }
-  if(v==="Feedback"){}
+  if(v==="Feedback"){} if(v==="Notifications"){const r=await appApi("getNotifications"),el=$("notificationsList");if(el)el.innerHTML=(r.notifications||[]).map(x=>c("<b>"+escHtml(x.title)+"</b><p>"+escHtml(x.message)+"</p><small>"+(x.read?"Read":"Unread")+"</small>"+(x.read?"":btn("Mark as read","markNotificationRead(\""+escHtml(x.id)+"\")")))).join("")||c("No notifications yet.");}
   if(v==="tasks"||v==="bot"){
    const r=await appApi(v==="tasks"?"listMyTasks":"listTasks");
    const el=$(v==="tasks"?"myTaskList":"botTaskList");if(!el)return;
@@ -257,7 +257,7 @@ async function loadSectionData(v){
    const r=await appApi("listTasks"),el=$("backendTaskCatalog");if(el)el.innerHTML=(r.items||[]).map(x=>c('<b>'+escHtml(x.title)+'</b><p>'+escHtml(x.description)+'</p><small>₹'+x.rewardRupees+'</small><textarea id="proof_'+escHtml(x.id)+'" rows="2" placeholder="Task proof / reference"></textarea>'+btn('Submit task','submitTaskProof("'+escHtml(x.id)+'")')).join('')||c('No active tasks published yet.');
   }
  }catch(e){
-  const ids={Profile:"profileStatus",Refer:"referralData",tasks:"myTaskList",bot:"botTaskList",Leaderboard:"leaderboardData",agents:"agentOrders",high:"backendTaskCatalog"};
+  const ids={Profile:"profileStatus",Refer:"referralData",tasks:"myTaskList",bot:"botTaskList",Leaderboard:"leaderboardData",agents:"agentOrders",high:"backendTaskCatalog",Notifications:"notificationsList"};
   const el=$(ids[v]);if(el)el.innerHTML='<div class="c">Firebase data load nahi hua: '+escHtml(e.message||e)+'</div>';
  }
 }
@@ -278,6 +278,16 @@ async function createAgentOrder(agents){
  try{const r=await appApi("createAgentOrder",{agents});alert0("Order request saved. Status: "+r.status+" · ₹"+r.priceRupees);go("agents");}
  catch(e){alert0(e.message||"Order request failed.");}
 }
+
+V.agents=()=>head('Agents · Buy / Sell')+'<p>Package request Firebase mein save hogi. Payment verify aur admin approve hone se pehle agents unlock nahi honge.</p>'+[[100,30],[150,50],[199,70]].map(([p,n])=>c('🔒 <b>'+n+' Agents</b> · ₹'+p+btn('Request package','createAgentOrder('+n+')'))).join('')+'<div id="agentOrders">Order history load ho rahi hai…</div>';
+V.Refer=()=>head('Refer & Earn')+'<div id="referralData">Referral details load ho rahi hain…</div>';
+V.Profile=()=>head('My Profile')+c('<label>Name</label><input id="profileName" maxlength="60" placeholder="Your name"><label>Gender</label><select id="profileGender"><option>Prefer not to say</option><option>Male</option><option>Female</option><option>Other</option></select><label>Phone (optional)</label><input id="profilePhone" maxlength="16" placeholder="Phone number"><p>Email: <b id="profileEmail">Loading…</b></p><p>User ID: <small id="profileUid">Loading…</small></p>'+btn('Save changes','saveProfile()')+'<div id="profileStatus"></div>');
+V.Feedback=()=>head('Your Opinion / Feedback')+c('<label>Category</label><select id="feedbackCategory"><option>Suggestion</option><option>App issue</option><option>Payment</option><option>Task</option><option>Other</option></select><textarea id="feedbackMessage" rows="5" maxlength="2000" placeholder="Apni raay ya problem likhein"></textarea>'+btn('Send feedback','sendFeedback()')+'<div id="feedbackStatus"></div>');
+V.Notifications=()=>head('Notifications')+'<div id="notificationsList">Notifications load ho rahi hain…</div>';
+V.high=()=>head('High Payout Tasks')+'<p>Yahan admin ke dwara Firebase par publish kiye gaye tasks dikhte hain.</p><div id="backendTaskCatalog">Firebase se active tasks load ho rahe hain…</div>';
+V.Leaderboard=()=>head('🏆 Leaderboard')+seg(LT,lt,'lt','Leaderboard')+'<div id="leaderboardData">Verified rankings load ho rahi hain…</div>';
+async function markNotificationRead(id){try{await appApi("markNotificationRead",{id});loadSectionData("Notifications");}catch(e){alert0(e.message||"Could not update notification.");}}
+
 function copyReferralCode(){
  if(!window.currentReferralCode){alert0("Referral code load nahi hua.");return;}
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(window.currentReferralCode).then(()=>alert0("Referral code copied.")).catch(()=>alert0(window.currentReferralCode));
