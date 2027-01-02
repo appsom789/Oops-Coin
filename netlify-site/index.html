@@ -52,11 +52,30 @@ section{scroll-margin-top:65px}.preview{border:2px dashed #9bb8dc;border-radius:
 <section id="tasks" class="hidden"><h2>🛡️ Emergency Task Controls</h2><div class="card"><h3>Stop All Tasks</h3><p>All task sections stop together. Other app areas such as wallet and profile are not affected.</p><button class="btn red" onclick="taskAction('ALL',true)">STOP ALL TASKS</button><button class="btn" onclick="taskAction('ALL',false)">RESTORE ALL TASKS</button></div><div class="card"><h3>Individual section controls</h3><p class="sub">Stopping one section does not stop the others.</p><div id="taskList"></div></div></section>
 <section id="notifications" class="hidden"><h2>🔔 Notifications</h2><div class="card"><label>Send to</label><select><option>All users</option><option>Selected users</option><option>One user</option></select><label>Notification title</label><input placeholder="Title"><label>Message</label><textarea placeholder="Write notification"></textarea><label>Schedule (optional)</label><input type="datetime-local"><button class="btn" onclick="demoAction('Send notification')">Send / Schedule (Demo)</button><h3>Notification history</h3><div class="item">Welcome announcement • Sample • Sent</div></div></section>
 <section id="reports" class="hidden"><h2>📊 Reports & Analytics</h2><div class="stats"><div class="stat"><small>Registrations today</small><b>24</b></div><div class="stat"><small>Active users</small><b>318</b></div><div class="stat"><small>Offer completions</small><b>92</b></div><div class="stat"><small>Referral joins</small><b>17</b></div></div><div class="card"><button class="btn light" onclick="demoAction('Export CSV/Excel')">Export CSV / Excel</button></div></section>
-<section id="logs" class="hidden"><h2>📜 Admin Activity Logs</h2><div id="audit"><div class="log">Demo initialized • No real admin actions recorded.</div></div></section>
+<section id="logs" class="hidden"><h2>📜 Admin Activity Logs</h2><p class="sub">Latest server-recorded admin actions (up to 100).</p><button class="btn light" onclick="loadAuditLogs()">Refresh Logs</button><div id="audit"><div class="log">Open this section to load server audit records.</div></div></section>
 </main>
 <script>
 let users=[];let taskState=null;
-function go(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+function go(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');if(id==='logs')loadAuditLogs();window.scrollTo({top:0,behavior:'smooth'})}
+async function loadAuditLogs(){
+ const box=document.getElementById('audit');
+ box.textContent='Loading real audit logs from server...';
+ try{
+  if(!window.adminApi)throw new Error('Admin backend is not ready.');
+  const result=await window.adminApi.listAuditLogs(100);
+  const logs=result.logs||[];
+  box.replaceChildren();
+  if(!logs.length){box.textContent='No server audit records found.';return;}
+  logs.forEach(item=>{
+   const line=document.createElement('div');line.className='log';
+   const when=item.createdAt?new Date(item.createdAt).toLocaleString():'Time unavailable';
+   const target=item.targetUid||item.target||'—';
+   const balance=item.balanceAfter===null?'':(' • Balance: '+item.balanceBefore+' → '+item.balanceAfter);
+   line.textContent=when+' • '+item.action+' • '+target+(item.amount===null?'':' • Coins: '+item.amount)+balance+' • Reason: '+(item.reason||'Not recorded')+' • Admin: '+(item.adminUid||'—');
+   box.appendChild(line);
+  });
+ }catch(error){box.textContent='Audit logs load nahi hue: '+(error.message||error);console.error(error);}
+}
 function demoAction(a){alert(a+' is a UI demo only. Firebase backend is not connected.')}
 function esc(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 window.loadUsers = async function(){
