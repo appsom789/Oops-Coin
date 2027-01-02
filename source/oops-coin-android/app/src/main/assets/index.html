@@ -110,15 +110,15 @@ const bd=(i,t,s,v,k='')=>`<button class="bd ${k}" onclick="${v?`go('${v}')`:'say
 seg=(a,cur,set,v)=>`<div class="seg">${a.map(t=>`<button class="${t==cur?'on':''}" onclick="${set}='${t}';go('${v}')">${t}</button>`).join('')}</div>`,
 HT=['Offerwalls','Campaigns','Earn & Influencing'],LT=['Weekly','Monthly','All time'];let lt='Weekly';
 V.high=()=>head('High Payout Task')+'<p>Offerwall, campaign ya Earn & Influencing chunein. Slide karke bhi badal sakte hain.</p>'+seg(HT,htab,'htab','high')+'<div class="slide">'+{Offerwalls:'<h3>Available Offerwalls</h3>'+bd('🎁','GG Offerwall','Open available partner offers'),Campaigns:'<h3>Account Opening Campaigns</h3>'+bd('<b class="logo">airtel</b>','Airtel Payments Bank','New customers only<br><strong>Self ₹100 · Friend ₹130</strong>','airtel','lt red')+bd('💳','Credit Card Task','Eligibility aur details dekhein','cc','violet')+bd('💼','LinkedIn Task','Coming soon','li','sky'),'Earn & Influencing':'<h3>Earn & Influencing</h3>'+bd('🎓','Earn & Influencing','Video, summary aur links','course','green')}[htab]+'</div>';
-V.li=()=>head('LinkedIn Task')+bd('💼','LinkedIn Task','Coming soon','','sky');
-V.bot=()=>head('Bot Tasks')+bd('🤖','Bot Tasks','Abhi koi task available nahi','','violet');
-V.tasks=()=>head('My Tasks')+bd('✅','My Tasks','Abhi koi task nahi','','green');
+V.li=()=>head('LinkedIn Task')+'<div class="c">LinkedIn campaign abhi admin task catalog mein publish nahi hua hai. Password, OTP ya session details kabhi share na karein.</div>';
+V.bot=()=>head('Bot Tasks')+'<div id="botTaskList">Firebase se tasks load ho rahe hain…</div>';
+V.tasks=()=>head('My Tasks')+'<div id="myTaskList">Aapke task submissions load ho rahe hain…</div>';
 V.soon=()=>head('Coming soon')+bd('⏳','Coming soon','Ye section taiyar ho raha hai');
 V.cc=()=>head('Credit Card Task')+bd('💳','Credit Card Task','Status: Not submitted','','violet')+[['🧾','Eligibility'],['🎯','Whom to Apply/Sell'],['⭐','Benefits'],['📜','Terms & Conditions'],['💰','Payout']].map(([i,t])=>bd(i,t,'Admin add karega','','lt')).join('')+btn('Apply / Process Task')+c('<small>PIN, CVV ya OTP kabhi share na karein.</small>');
 V.course=()=>head('Earn & Influencing')+'<div class="c"><video controls playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000;max-height:240px" src="https://raw.githubusercontent.com/appsom789/Oops-Coin/admin-panel-demo/assets/videos/earn-influencing.mp4"></video><p style="font-weight:800;margin:12px 0 6px">RichInd – Earn & Influencing Guide</p><small>Video play karke earning process samjhein.</small></div>'+c('<b>कैसे शुरू करें?</b><br><small>1. लिंक खोलें।<br>2. नीचे जाकर पसंदीदा पैकेज चुनें।<br>3. निर्देश मानें और कमाई शुरू करें।<br>4. इन्फ्लुएंसर बनना है? Earn & Learn चुनें!</small>')+c('<b>Join RichInd</b><br><small>Referral link se RichInd open karein.</small><br><a href="https://richind.org?referrer_code=RINDUTKWNEPF" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:linear-gradient(90deg,#0a73f0,#10bd5c);color:#fff;padding:14px;border-radius:28px;font-weight:800;margin-top:12px">Join Now ↗</a><button class="b" style="margin-top:10px" onclick="navigator.clipboard.writeText(\'https://richind.org?referrer_code=RINDUTKWNEPF\').then(()=>alert0(\'Referral link copied!\')).catch(()=>alert0(\'Link copy nahi hua. Join Now dabayein.\'))">Copy Referral Link</button>');
-V.Leaderboard=()=>'<div class="g center"><h1>🏆 Leaderboard</h1>Sirf verified activity se ranking</div>'+seg(LT,lt,'lt','Leaderboard')+'<div class="slide"><div class="pod">'+['🥈<br>2','🥇<br>1','🥉<br>3'].map(x=>`<div class="c center">${x}<br><small>—</small></div>`).join('')+'</div>'+bd('📊',lt+' rankings','Abhi data nahi hai','','lt')+bd('🎖️','Ranking rules','Pending deposit aur demo rewards count nahi hote','','sky')+'</div>';
+V.Leaderboard=()=>head('🏆 Leaderboard')+seg(LT,lt,'lt','Leaderboard')+'<div id="leaderboardData">Verified rankings load ho rahi hain…</div>';
 V.login=()=>`<div class="c center login"><img class="glow big" src="${L}" alt="Oops Coin"><h1><span style="color:#1243a8">OOPS</span> <span style="color:#c8141c">COIN</span></h1><b class="tag">Earn • Learn • Grow</b><div class="c sec"><span class="shield"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v5c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg></span><span><b>Secure Login</b><strong>One Account Per Device</strong><small>Your account, protected.</small></span></div><div style="text-align:left"><b>Email Address</b><input id="authEmail" type="email" autocomplete="email" placeholder="✉️ name@example.com"><b>Password</b><input id="authPassword" type="password" autocomplete="current-password" placeholder="🔒 Enter your password"></div>${btn('Login →','enter()')}<button onclick="forgotPassword()">Forgot Password?</button><p>OR</p><button onclick="createAccount()">Create new account</button></div>`;
-let view='',sx=0,sy=0,st=[];const g0=go;go=v=>{if(v=='home'||v=='login')st=[];else if(view&&v!=view)st.push(view);view=v;g0(v);if(v!=='login'&&window.AndroidAuth&&AndroidAuth.getCurrentEmail())recordDailyUsage().catch(e=>console.warn('Usage reward sync:',e.message));if(v==='home')showWelcomePopup()};window.back=()=>{view=st.pop()||'home';g0(view)};
+let view='',sx=0,sy=0,st=[];const g0=go;go=v=>{if(v=='home'||v=='login')st=[];else if(view&&v!=view)st.push(view);view=v;g0(v);loadSectionData(v);if(v!=='login'&&window.AndroidAuth&&AndroidAuth.getCurrentEmail())recordDailyUsage().catch(e=>console.warn('Usage reward sync:',e.message));if(v==='home')showWelcomePopup()};window.back=()=>{view=st.pop()||'home';g0(view)};
 addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-sx,y=e.changedTouches[0].clientY-sy;if(!$('p').hidden||Math.abs(x)<60||Math.abs(x)<Math.abs(y)*1.5)return;const n=(a,cur)=>a[Math.max(0,Math.min(a.length-1,a.indexOf(cur)+(x<0?1:-1)))];if(view=='high'){htab=n(HT,htab);go('high')}if(view=='Leaderboard'){lt=n(LT,lt);go('Leaderboard')}},{passive:true});
 if(window.AndroidAuth&&AndroidAuth.getCurrentEmail()){go('home')}else{go('login')}
@@ -225,4 +225,63 @@ function historyView(){
  return head('Coins History')+(rows||c('Abhi koi transaction nahi.'));
 }
 function escHtml(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+async function loadSectionData(v){
+ try{
+  if(v==="Profile"){
+   const r=await appApi("getProfile"),p=r.profile||{};
+   if($("profileName"))$("profileName").value=p.name||"";
+   if($("profileGender"))$("profileGender").value=p.gender||"Prefer not to say";
+   if($("profilePhone"))$("profilePhone").value=p.phone||"";
+   if($("profileEmail"))$("profileEmail").textContent=p.email||"";
+   if($("profileUid"))$("profileUid").textContent=p.uid||"";
+  }
+  if(v==="Refer"){
+   const r=await appApi("getReferralData");
+   const box=$("referralData");if(box)box.innerHTML='<div class="g center"><h2>🎀 '+r.total+' Referrals</h2>Reward coins: '+r.rewardCoins+'</div>'+c('Your code<h2>'+escHtml(r.code)+'</h2>'+btn('Copy referral code','copyReferralCode()')+'<small>Signup attribution abhi enable nahi hai; isliye naye signups ko reward count nahi kiya jayega.</small>')+'<h3>Referral history</h3>'+((r.referrals||[]).map(x=>c(escHtml(x.status)+' · '+Number(x.rewardCoins||0)+' Coins')).join('')||c('Abhi koi verified referral nahi.'));
+   window.currentReferralCode=r.code;
+  }
+  if(v==="Feedback"){}
+  if(v==="tasks"||v==="bot"){
+   const r=await appApi(v==="tasks"?"listMyTasks":"listTasks");
+   const el=$(v==="tasks"?"myTaskList":"botTaskList");if(!el)return;
+   el.innerHTML=(r.items||[]).map(x=>v==="tasks"?c('<b>'+escHtml(x.title)+'</b><p>Status: '+escHtml(x.status)+'</p><small>Reward: ₹'+x.rewardRupees+'</small>'):c('<b>'+escHtml(x.title)+'</b><p>'+escHtml(x.description)+'</p><small>Reward: ₹'+x.rewardRupees+'</small><textarea id="proof_'+escHtml(x.id)+'" rows="2" placeholder="Task proof / reference"></textarea>'+btn('Submit for review','submitTaskProof("'+escHtml(x.id)+'")')).join('')||c(v==="tasks"?"Abhi koi task submission nahi.":"Abhi Firebase task catalog mein koi active task nahi."));
+  }
+  if(v==="Leaderboard"){
+   const r=await appApi("getLeaderboard",{period:lt}),el=$("leaderboardData");if(el)el.innerHTML=(r.rankings||[]).map((x,i)=>c('<b>#'+(i+1)+' '+escHtml(x.name)+'</b><p>Verified task earnings: ₹'+Number(x.earnedRupees||0).toFixed(2)+'</p>')).join('')||c('Is period mein abhi verified earnings nahi hain.');
+  }
+  if(v==="agents"){
+   const r=await appApi("listAgentOrders"),el=$("agentOrders");if(el)el.innerHTML='<h3>Your package requests</h3>'+((r.orders||[]).map(x=>c(x.agents+' agents · ₹'+x.priceRupees+'<br>Status: '+escHtml(x.status))).join('')||c('No package requests yet.'));
+  }
+  if(v==="high"){
+   const r=await appApi("listTasks"),el=$("backendTaskCatalog");if(el)el.innerHTML=(r.items||[]).map(x=>c('<b>'+escHtml(x.title)+'</b><p>'+escHtml(x.description)+'</p><small>₹'+x.rewardRupees+'</small><textarea id="proof_'+escHtml(x.id)+'" rows="2" placeholder="Task proof / reference"></textarea>'+btn('Submit task','submitTaskProof("'+escHtml(x.id)+'")')).join('')||c('No active tasks published yet.');
+  }
+ }catch(e){
+  const ids={Profile:"profileStatus",Refer:"referralData",tasks:"myTaskList",bot:"botTaskList",Leaderboard:"leaderboardData",agents:"agentOrders",high:"backendTaskCatalog"};
+  const el=$(ids[v]);if(el)el.innerHTML='<div class="c">Firebase data load nahi hua: '+escHtml(e.message||e)+'</div>';
+ }
+}
+async function saveProfile(){
+ try{await appApi("updateProfile",{name:$("profileName").value,gender:$("profileGender").value,phone:$("profilePhone").value});$("profileStatus").textContent="Profile Firebase mein save ho gayi.";}
+ catch(e){$("profileStatus").textContent=e.message||"Profile save nahi hui.";}
+}
+async function sendFeedback(){
+ try{const message=$("feedbackMessage").value;const r=await appApi("submitFeedback",{message,category:$("feedbackCategory").value});$("feedbackMessage").value="";$("feedbackStatus").textContent="Feedback submitted · "+r.status;}
+ catch(e){$("feedbackStatus").textContent=e.message||"Feedback submit nahi hua.";}
+}
+async function submitTaskProof(id){
+ try{const proof=$("proof_"+id).value;const r=await appApi("submitTask",{taskId:id,proof});alert0("Task proof submit ho gaya. Status: "+r.status);go("tasks");}
+ catch(e){alert0(e.message||"Task submit nahi hua.");}
+}
+async function createAgentOrder(agents){
+ if(!confirm(agents+" agents package ka order request banayein? Payment abhi nahi hoga."))return;
+ try{const r=await appApi("createAgentOrder",{agents});alert0("Order request saved. Status: "+r.status+" · ₹"+r.priceRupees);go("agents");}
+ catch(e){alert0(e.message||"Order request failed.");}
+}
+function copyReferralCode(){
+ if(!window.currentReferralCode){alert0("Referral code load nahi hua.");return;}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(window.currentReferralCode).then(()=>alert0("Referral code copied.")).catch(()=>alert0(window.currentReferralCode));
+ else alert0(window.currentReferralCode);
+}
+
 </script>
