@@ -70,6 +70,20 @@ jobs:
           mkdir -p "$PROJECT_DIR/app"
           printf '%s' "$GOOGLE_SERVICES_JSON" > "$PROJECT_DIR/app/google-services.json"
 
+      - name: Validate embedded app JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("source/oops-coin-android/app/src/main/assets/index.html").read_text()
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline app script, found {len(scripts)}")
+          Path("/tmp/oops-coin-app.js").write_text(scripts[0])
+          PY
+          node --check /tmp/oops-coin-app.js
+
       - name: Build debug APK
         run: gradle -p "$PROJECT_DIR" :app:assembleDebug --stacktrace
 
