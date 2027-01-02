@@ -1,0 +1,34 @@
+name: OOPS COIN backend tests
+
+on:
+  push:
+    branches: [admin-panel-demo]
+    paths:
+      - "netlify/functions/**"
+      - ".github/workflows/reward-tests.yml"
+  pull_request:
+    branches: [admin-panel-demo]
+    paths:
+      - "netlify/functions/**"
+      - ".github/workflows/reward-tests.yml"
+
+jobs:
+  reward-rules:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: netlify/functions
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run reward rule tests
+        run: npm test
+      - name: Check backend JavaScript syntax
+        run: |
+          node --check app-api.js
+          node --check admin-api.js
+          node --check usage-reward-rules.js
