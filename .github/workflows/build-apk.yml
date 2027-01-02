@@ -83,6 +83,8 @@ jobs:
           Path("/tmp/oops-coin-app.js").write_text(scripts[0])
           PY
           node --check /tmp/oops-coin-app.js
+          node --check netlify/functions/app-api.js
+          node --check netlify/functions/admin-api.js
 
       - name: Build debug APK
         run: gradle -p "$PROJECT_DIR" :app:assembleDebug --stacktrace
