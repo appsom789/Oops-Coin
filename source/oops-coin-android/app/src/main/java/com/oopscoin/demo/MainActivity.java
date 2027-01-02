@@ -103,6 +103,21 @@ public class MainActivity extends Activity {
                             null));
         }
 
+        @JavascriptInterface public void getIdToken() {
+            FirebaseUser user = auth.getCurrentUser();
+            if (user == null) {
+                runOnUiThread(() -> web.evaluateJavascript(
+                        "window.onBackendToken && window.onBackendToken(null, 'Login required.')", null));
+                return;
+            }
+            user.getIdToken(false).addOnSuccessListener(result -> runOnUiThread(() ->
+                    web.evaluateJavascript("window.onBackendToken && window.onBackendToken("
+                            + JSONObject.quote(result.getToken()) + ", null)", null)))
+                    .addOnFailureListener(error -> runOnUiThread(() ->
+                    web.evaluateJavascript("window.onBackendToken && window.onBackendToken(null, "
+                            + JSONObject.quote(safeMessage(error)) + ")", null)));
+        }
+
         @JavascriptInterface public void logout() {
             auth.signOut();
             runOnUiThread(() -> authResult(true, "Logged out.", null));
