@@ -158,10 +158,27 @@ async function refreshMyRequests(){
  }catch(e){el.innerHTML='<div class="c">Requests load nahi hui: '+escHtml(e.message||e)+'</div>';}
 }
 async function loadBackendAccount(done){
- try{backendToken=await getBackendToken();backendAccount=await appApi('getAccount');backendStatus="connected";backendError="";await recordDailyUsage();}
- catch(error){backendStatus="error";backendError=error.message||"Backend connection failed.";backendAccount=null;console.warn("Backend/usage connect:",backendError);}
- if(typeof done==='function')done();
+ try{
+  backendToken=await getBackendToken();
+  backendAccount=await appApi('getAccount');
+  backendStatus="connected";backendError="";
+  updateBackendNotice();
+  if(typeof done==='function')done();
+  // Usage reward is a separate feature: its failure must never mark the
+  // whole account backend offline or hide wallet/account data.
+  recordDailyUsage().catch(error=>{
+   console.warn("Usage reward sync failed:",error.message||error);
+   usageRewardSyncError=error.message||"Usage sync failed.";
+   if(view==="usageReward")refreshUsageReward();
+  });
+ }catch(error){
+  backendStatus="error";backendError=error.message||"Backend connection failed.";
+  backendAccount=null;console.warn("Account backend connect:",backendError);
+  updateBackendNotice();
+  if(typeof done==='function')done();
+ }
 }
+let usageRewardSyncError="";
 let usageRewardState=null;
 async function recordDailyUsage(){
  const r=await appApi('recordAppUsage');
