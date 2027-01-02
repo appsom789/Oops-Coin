@@ -78,6 +78,7 @@
         getTaskState: () => callAdmin("adminGetTaskState"),
         setTaskState: (taskKey, enabled, reason) =>
           callAdmin("adminSetTaskState", { taskKey, enabled, reason }),
+        listAuditLogs: (limit = 50) => callAdmin("adminListAuditLogs", { limit }),
         adjustCoins: (targetUid, amount, direction, reason, idempotencyKey) =>
           callAdmin("adminAdjustCoins", {
             targetUid, amount, direction, reason, idempotencyKey
