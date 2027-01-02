@@ -243,6 +243,111 @@ exports.handler = async (event) => {
       return reply(200, { success: true, requests });
     }
 
+
+    if (action === "getProfile" || action === "updateProfile") {
+      const profileRef = db.collection("userProfiles").doc(uid);
+      if (action === "updateProfile") {
+        const name = cleanText(data.name, "Name", 2, 60);
+        const gender = ["Male", "Female", "Other", "Prefer not to say"].includes(data.gender) ? data.gender : "Prefer not to say";
+        const phone = typeof data.phone === "string" ? data.phone.trim().replace(/[^0-9+]/g, "").slice(0, 16) : "";
+        await profileRef.set({ uid, name, gender, phone, email: decoded.email || "", updatedAt: FV.serverTimestamp() }, { merge: true });
+      }
+      const snap = await profileRef.get();
+      const p = snap.exists ? snap.data() : {};
+      return reply(200, { success: true, profile: { name: p.name || authUser.displayName || "", gender: p.gender || "Prefer not to say", phone: p.phone || "", email: decoded.email || "", uid } });
+    }
+
+    if (action === "submitFeedback") {
+      const message = cleanText(data.message, "Feedback", 5, 2000);
+      const category = ["App issue", "Payment", "Task", "Suggestion", "Other"].includes(data.category) ? data.category : "Other";
+      const ref = db.collection("feedback").doc();
+      await ref.set({ uid, message, category, status: "OPEN", createdAt: FV.serverTimestamp() });
+      return reply(200, { success: true, feedbackId: ref.id, status: "OPEN" });
+    }
+
+    if (action === "getReferralData") {
+      const crypto = require("crypto");
+      const code = "OOPS" + crypto.createHash("sha256").update(uid).digest("hex").slice(0, 8).toUpperCase();
+      const snap = await db.collection("referrals").where("referrerUid", "==", uid).limit(100).get();
+      const referrals = snap.docs.map(d => { const x=d.data(); return { id:d.id, status:x.status || "PENDING", createdAt:x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : null, rewardCoins:Number(x.rewardCoins)||0 }; });
+      return reply(200, { success:true, code, referrals, total:referrals.length, rewardCoins:referrals.reduce((n,x)=>n+x.rewardCoins,0), attributionEnabled:false });
+    }
+
+    if (action === "listTasks" || action === "listMyTasks") {
+      const mine = action === "listMyTasks";
+      const snap = mine
+        ? await db.collection("taskSubmissions").where("uid", "==", uid).limit(100).get()
+        : await db.collection("taskCatalog").where("active", "==", true).limit(100).get();
+      const items = snap.docs.map(d => { const x=d.data(); return { id:d.id, title:x.title || x.taskName || "Task", description:x.description || "", category:x.category || "General", rewardRupees:Number(x.rewardRupees)||0, status:x.status || (x.active ? "AVAILABLE" : "PENDING"), createdAt:x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : null }; });
+      return reply(200, { success:true, items });
+    }
+
+    if (action === "submitTask") {
+      const taskId = cleanText(data.taskId, "Task ID", 1, 128);
+      const proof = cleanText(data.proof, "Task proof", 5, 1000);
+      const taskRef = db.collection("taskCatalog").doc(taskId);
+      const taskSnap = await taskRef.get();
+      if (!taskSnap.exists || taskSnap.data().active !== true) throw new Error("This task is not available.");
+      const task = taskSnap.data();
+      const duplicate = await db.collection("taskSubmissions").where("uid", "==", uid).where("taskId", "==", taskId).where("status", "in", ["PENDING", "VERIFIED"]).limit(1).get();
+      if (!duplicate.empty) throw new Error("You have already submitted this task.");
+      const ref = db.collection("taskSubmissions").doc();
+      await ref.set({ uid, taskId, taskName: task.title || "Task", proof, rewardRupees: Number(task.rewardRupees)||0, status:"PENDING", createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() });
+      return reply(200, { success:true, submissionId:ref.id, status:"PENDING" });
+    }
+
+    if (action === "getLeaderboard") {
+      const period = ["Weekly", "Monthly", "All time"].includes(data.period) ? data.period : "Weekly";
+      const now = new Date();
+      const cutoff = new Date(now);
+      if (period === "Weekly") cutoff.setDate(cutoff.getDate() - 7);
+      if (period === "Monthly") cutoff.setDate(cutoff.getDate() - 30);
+      const snap = await db.collection("verifiedTaskEarnings").where("status", "==", "VERIFIED").limit(5000).get();
+      const totals = new Map();
+      for (const d of snap.docs) {
+        const x=d.data(), dt=x.createdAt && x.createdAt.toDate ? x.createdAt.toDate() : null;
+        if (!x.uid || (period !== "All time" && (!dt || dt < cutoff))) continue;
+        totals.set(x.uid, (totals.get(x.uid)||0) + (Number(x.amountRupees)||0));
+      }
+      const ranked = await Promise.all([...totals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,50).map(async ([userUid, earnedRupees]) => {
+        const p = await db.collection("userProfiles").doc(userUid).get();
+        const name = p.exists && p.data().name ? p.data().name : "OOPS COIN User";
+        return { name, earnedRupees };
+      }));
+      return reply(200, { success:true, period, rankings:ranked });
+    }
+
+    if (action === "getNotifications" || action === "markNotificationRead") {
+      if (action === "markNotificationRead") {
+        const id = cleanText(data.id, "Notification ID", 1, 128);
+        const ref = db.collection("userNotifications").doc(id);
+        const snap = await ref.get();
+        if (!snap.exists || (snap.data().uid && snap.data().uid !== uid)) throw new Error("Notification not found.");
+        await ref.set({ readBy: firebase.firestore.FieldValue.arrayUnion(uid) }, { merge:true });
+        return reply(200, { success:true });
+      }
+      const [personal, global] = await Promise.all([
+        db.collection("userNotifications").where("uid", "==", uid).limit(50).get(),
+        db.collection("userNotifications").where("audience", "==", "ALL").limit(50).get()
+      ]);
+      const seen = new Set();
+      const items = [...personal.docs, ...global.docs].filter(d=>!seen.has(d.id) && seen.add(d.id)).map(d=>{const x=d.data();return {id:d.id,title:x.title||"Notification",message:x.message||"",createdAt:x.createdAt&&x.createdAt.toMillis?x.createdAt.toMillis():null,read:Array.isArray(x.readBy)&&x.readBy.includes(uid)};}).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      return reply(200, { success:true, notifications:items });
+    }
+
+    if (action === "createAgentOrder" || action === "listAgentOrders") {
+      if (action === "listAgentOrders") {
+        const snap = await db.collection("agentOrders").where("uid", "==", uid).limit(50).get();
+        return reply(200, { success:true, orders:snap.docs.map(d=>{const x=d.data();return {id:d.id,agents:x.agents,priceRupees:x.priceRupees,status:x.status||"PENDING",createdAt:x.createdAt&&x.createdAt.toMillis?x.createdAt.toMillis():null};}) });
+      }
+      const packages = { "30":100, "50":150, "70":199 };
+      const agents = String(data.agents || "");
+      if (!Object.prototype.hasOwnProperty.call(packages, agents)) throw new Error("Invalid agent package.");
+      const ref = db.collection("agentOrders").doc();
+      await ref.set({ uid, agents:Number(agents), priceRupees:packages[agents], status:"PENDING_PAYMENT", createdAt:FV.serverTimestamp(), updatedAt:FV.serverTimestamp() });
+      return reply(200, { success:true, orderId:ref.id, agents:Number(agents), priceRupees:packages[agents], status:"PENDING_PAYMENT", message:"Order request created. Payment and admin confirmation are still required." });
+    }
+
     return reply(400, { error: "Unknown action." });
   } catch (error) {
     console.error("App API error:", error);
