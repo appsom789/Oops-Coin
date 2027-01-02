@@ -133,7 +133,7 @@ function getBackendToken(){
 }
 async function appApi(action,data={}){
  if(!backendToken)backendToken=await getBackendToken();
- const response=await fetch('https://oops-coin-admin.netlify.app/.netlify/functions/app-api',{
+ const response=await fetch('https://oops-coin.netlify.app/.netlify/functions/app-api',{
   method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+backendToken},
   body:JSON.stringify({action,data})
  });
