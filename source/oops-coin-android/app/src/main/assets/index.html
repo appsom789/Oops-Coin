@@ -1,5 +1,5 @@
-<!doctype html><meta charset="utf-8"><title>Oops Coin demo</title>
-<meta name="claude:search" content="Clickable design demo of the Oops Coin earning app, with login, home, tasks, wallet and profile screens in a blue and green mobile style. Payments and accounts are not connected.">
+<!doctype html><meta charset="utf-8"><title>OOPS COIN</title>
+<meta name="description" content="OOPS COIN earning app">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
 @import url(https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;800&display=swap);
@@ -90,7 +90,7 @@ cc:()=>head('Credit Card Task')+['Eligibility','Whom to Apply/Sell','Benefits','
  usageReward:()=>head('30-Day App Usage Reward')+c('<b>₹50 Bonus = 1,000 Coins</b><p>लगातार 30 दिन ऐप इस्तेमाल करें। एक भी दिन मिस हुआ तो streak Day 1 से शुरू होगी।</p><p>इसी streak में किसी भी eligible task से कम-से-कम ₹350 की verified कमाई जरूरी है।</p><div id="usageRewardProgress">Progress load ho raha hai…</div>'+btn('Refresh Progress','refreshUsageReward()')+btn('Claim ₹50 Bonus','claimUsageReward()')) ,
 ads:()=>head('Watch Ads & Earn')+'<div class="g"><h1>Watch Ads & Earn</h1>Daily limit: 20 Ads<br>Payment cycle: Weekly</div>'+c('Aaj ka progress: 0/20')+btn('Watch ad'),
 agents:()=>head('Agents')+[[100,30],[150,50],[199,70]].map(([p,n])=>c(`🔒 <b>${n} Agents</b> · ₹${p}${btn('Unlock')}`)).join(''),
-Ongoing:()=>'<div class="g"><h1>‹ Ongoing</h1></div><div class="chips" style="margin:12px 0">'+['All','Pending','Successful','Failed'].map(t=>`<button class="${t==ot?'on':''}" onclick="ot='${t}';go('Ongoing')">${t}</button>`).join('')+'</div>'+[['Pending','🕒','#2b7bc4'],['Successful','✅','#10a866'],['Failed','✖️','#44546c']].filter(x=>ot=='All'||ot==x[0]).map(([t,i,k])=>`<div class="c" style="background:${k};color:#fff"><b>${t} Offers</b></div><div class="c center"><h1>${i}</h1>No ${t.toLowerCase()} offers</div>`).join(''),
+Ongoing:()=>head('Ongoing Requests')+'<div id="myRequests"><div class="c">Requests load ho rahi hain…</div></div>',
 Leaderboard:()=>'<div class="g"><h1>🏆 Leaderboard</h1></div>'+c('<b>Rankings are getting ready</b><br>Real activity ke baad dikhega.'),
 Wallet:()=>walletView(),
 Refer:()=>head('Refer & Earn')+'<div class="g center"><h1>🎀</h1>Total referrals<h1>0</h1>Referral earning: ₹0</div>'+c('Aapka referral code<h3>Signup ke baad milega</h3>'+btn('Copy code')+btn('Share with friends'))+'<h3>Kaise kaam karta hai</h3>'+['Apna code dost ko bhejein','Dost us code se signup kare','Verification ke baad reward history mein dikhega'].map((t,i)=>c(`<span class="ic">${i+1}</span> ${t}`)).join('')+'<h3>Aapke referrals</h3>'+c('Abhi koi referral nahi.'),
@@ -98,8 +98,8 @@ Profile:()=>head('Profile')+c('<input type="file" accept="image/*">Name<input>Ge
 History:()=>historyView(),
 Feedback:()=>head('Your Opinion / Feedback')+c('<textarea rows="4" placeholder="Apni raay likhein"></textarea><input type="file" accept="image/*">'+btn('Send feedback')),
 soon:()=>head('Coming soon')+c('Is screen ka design agle round mein.')};
-function go(v){const inside=v!='login';A.innerHTML=(inside?`<div class="top"><button aria-label="Menu" onclick="$('m').hidden=!$('m').hidden">⋮</button><b><span style="color:#1d3fb5">OOPS</span> <span style="color:#b8123c">COIN</span></b><img class="glow" src="${L}" alt=""></div><div id="m" hidden>${['Profile:👤 Profile','History:🕒 Coins History','Feedback:💬 Your Opinion / Feedback'].map(x=>{let[k,t]=x.split(':');return`<button onclick="go('${k}')">${t}</button>`}).join('')}<button onclick="window.open('https://wa.me/918979466257?text=Hello%20Team%20I%20need%20your%20help%20please%20check%20the%20issue','_blank')">🎧 Help & Support</button><button onclick="logout()">🚪 Log Out</button></div><div class="c" style="background:#fff3c4;text-align:center"><small>DEMO: payments aur data save nahi hote</small></div>`:'')+V[v]();
-$('n').hidden=!inside;$('n').innerHTML=[['home','⌂ Home'],['Ongoing','◷ Ongoing'],['Leaderboard','🏆 Leaderboard'],['Wallet','▣ Wallet'],['Refer','♧ Refer']].map(([k,t])=>`<button style="color:${k==v?'#0a73f0':'#7c8ca5'}" onclick="go('${k}')">${t.replace(' ','\n')}</button>`).join('');scrollTo(0,0);if(v==='usageReward')refreshUsageReward().catch(()=>{})}
+function go(v){const inside=v!='login';A.innerHTML=(inside?`<div class="top"><button aria-label="Menu" onclick="$('m').hidden=!$('m').hidden">⋮</button><b><span style="color:#1d3fb5">OOPS</span> <span style="color:#b8123c">COIN</span></b><img class="glow" src="${L}" alt=""></div><div id="m" hidden>${['Profile:👤 Profile','History:🕒 Coins History','Feedback:💬 Your Opinion / Feedback'].map(x=>{let[k,t]=x.split(':');return`<button onclick="go('${k}')">${t}</button>`}).join('')}<button onclick="window.open('https://wa.me/918979466257?text=Hello%20Team%20I%20need%20your%20help%20please%20check%20the%20issue','_blank')">🎧 Help & Support</button><button onclick="logout()">🚪 Log Out</button></div><div id="backendNotice" class="c" style="background:#fff3c4;text-align:center"><small>Backend connection check ho raha hai…</small></div>`:'')+V[v]();
+$('n').hidden=!inside;$('n').innerHTML=[['home','⌂ Home'],['Ongoing','◷ Ongoing'],['Leaderboard','🏆 Leaderboard'],['Wallet','▣ Wallet'],['Refer','♧ Refer']].map(([k,t])=>`<button style="color:${k==v?'#0a73f0':'#7c8ca5'}" onclick="go('${k}')">${t.replace(' ','\n')}</button>`).join('');scrollTo(0,0);updateBackendNotice();if(v==='usageReward')refreshUsageReward().catch(()=>{});if(v==='Ongoing')refreshMyRequests();}
 function enter(){const e=$('authEmail').value.trim(),p=$('authPassword').value;if(!e||!p){alert0('Email aur password dono bharein.');return}beginAuthLoading();if(window.AndroidAuth)AndroidAuth.login(e,p);else say()}
 function createAccount(){const e=$('authEmail').value.trim(),p=$('authPassword').value;if(!e||!p){alert0('Account banane ke liye email aur password bharein.');return}if(p.length<6){alert0('Password kam se kam 6 characters ka hona chahiye.');return}beginAuthLoading();if(window.AndroidAuth)AndroidAuth.createAccount(e,p);else say()}
 function forgotPassword(){const e=$('authEmail').value.trim();if(!e){alert0('Pehle email address bharein.');return}if(window.AndroidAuth)AndroidAuth.resetPassword(e);else say()}
@@ -122,7 +122,7 @@ addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].client
 addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-sx,y=e.changedTouches[0].clientY-sy;if(!$('p').hidden||Math.abs(x)<60||Math.abs(x)<Math.abs(y)*1.5)return;const n=(a,cur)=>a[Math.max(0,Math.min(a.length-1,a.indexOf(cur)+(x<0?1:-1)))];if(view=='high'){htab=n(HT,htab);go('high')}if(view=='Leaderboard'){lt=n(LT,lt);go('Leaderboard')}},{passive:true});
 if(window.AndroidAuth&&AndroidAuth.getCurrentEmail()){go('home')}else{go('login')}
 
-let backendToken=null, backendAccount=null;
+let backendToken=null, backendAccount=null, backendStatus="checking", backendError="";
 function getBackendToken(){
  return new Promise((resolve,reject)=>{
   if(!window.AndroidAuth){reject(new Error('Native Firebase login bridge unavailable.'));return;}
@@ -141,9 +141,24 @@ async function appApi(action,data={}){
  if(!response.ok)throw new Error(result.error||'Backend request failed.');
  return result;
 }
+function updateBackendNotice(){
+ const el=document.getElementById("backendNotice");if(!el)return;
+ if(backendStatus==="connected"){el.style.background="#e4f8eb";el.innerHTML="<small>✓ Backend connected · Account data server se load ho raha hai</small>";}
+ else if(backendStatus==="error"){el.style.background="#fff0f0";el.innerHTML="<small>Backend connection failed: "+escHtml(backendError)+"</small>";}
+ else{el.style.background="#fff3c4";el.innerHTML="<small>Backend connection check ho raha hai…</small>";}
+}
+async function refreshMyRequests(){
+ const el=document.getElementById("myRequests");if(!el)return;
+ if(backendStatus!=="connected"){el.innerHTML='<div class="c">Backend connect hone ke baad requests yahan dikhenge.</div>';return;}
+ try{
+  const r=await appApi("listMyRequests");
+  const rows=(r.requests||[]).map(x=>'<div class="c"><b>'+escHtml(x.type)+' · '+escHtml(x.status)+'</b><p>₹'+Number(x.amountRupees||0).toFixed(2)+'</p><small>'+ (x.createdAt?new Date(x.createdAt).toLocaleString("en-IN"):"Date unavailable")+'</small></div>').join("");
+  el.innerHTML=rows||'<div class="c">Abhi koi deposit ya withdrawal request nahi hai.</div>';
+ }catch(e){el.innerHTML='<div class="c">Requests load nahi hui: '+escHtml(e.message||e)+'</div>';}
+}
 async function loadBackendAccount(done){
- try{backendToken=await getBackendToken();backendAccount=await appApi('getAccount');await recordDailyUsage();}
- catch(error){console.warn('Backend/usage connect:',error.message||error);}
+ try{backendToken=await getBackendToken();backendAccount=await appApi('getAccount');backendStatus="connected";backendError="";await recordDailyUsage();}
+ catch(error){backendStatus="error";backendError=error.message||"Backend connection failed.";backendAccount=null;console.warn("Backend/usage connect:",backendError);}
  if(typeof done==='function')done();
 }
 let usageRewardState=null;
@@ -175,11 +190,13 @@ function walletView(){
  '<h3>📤 Withdraw (maximum ₹350 per day)</h3>'+c('<input id="withdrawAmount" type="number" min="1" max="350" placeholder="Amount in ₹"><input id="withdrawUpi" placeholder="Your UPI ID">'+btn('Request withdrawal','submitWithdrawalRequest()')+'<small>20 Coins = ₹1. Daily limit is checked by the server.</small>');
 }
 async function submitDepositRequest(){
+ if(backendStatus!=="connected"||!backendAccount){alert0("Backend connected nahi hai. Deposit request abhi submit nahi hogi.");return;}
  const amount=Number(document.getElementById('depositAmount')?.value),utr=document.getElementById('depositUtr')?.value.trim();
  try{const r=await appApi('submitDeposit',{amountRupees:amount,utr});alert0('Deposit request submitted. Status: '+r.status);go('Wallet');}
  catch(e){alert0(e.message||'Deposit request failed.');}
 }
 async function submitWithdrawalRequest(){
+ if(backendStatus!=="connected"||!backendAccount){alert0("Backend connected nahi hai. Withdrawal request abhi submit nahi hogi.");return;}
  const amount=Number(document.getElementById('withdrawAmount')?.value),upiId=document.getElementById('withdrawUpi')?.value.trim();
  if(!confirm('₹'+amount+' withdrawal request submit karein?'))return;
  try{const r=await appApi('requestWithdrawal',{amountRupees:amount,upiId});backendAccount=await appApi('getAccount');alert0('Withdrawal request pending. Coins reserve ho gaye. Balance: '+r.balanceCoins+' Coins');go('Wallet');}
