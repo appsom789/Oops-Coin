@@ -109,6 +109,64 @@ exports.handler = async (event) => {
       });
     }
 
+    if (action === "recordAppUsage" || action === "getUsageReward") {
+      const rewardRef = db.collection("usageRewards").doc(uid);
+      const settingsSnap = await db.collection("system").doc("usageRewardControls").get();
+      const enabled = !settingsSnap.exists || settingsSnap.data().enabled !== false;
+      if (action === "recordAppUsage" && enabled) {
+        const today = istDateKey();
+        await db.runTransaction(async tx => {
+          const snap = await tx.get(rewardRef), old = snap.exists ? snap.data() : {};
+          if (old.lastUsageDate === today) return;
+          const y = new Date(today + "T00:00:00Z"); y.setUTCDate(y.getUTCDate() - 1);
+          const yesterday = y.toISOString().slice(0, 10);
+          const streakDays = old.lastUsageDate === yesterday ? (Number(old.streakDays) || 0) + 1 : 1;
+          tx.set(rewardRef, { uid, lastUsageDate: today, streakDays,
+            streakStartDate: streakDays === 1 ? today : (old.streakStartDate || today),
+            updatedAt: FV.serverTimestamp() }, { merge: true });
+        });
+      }
+      const snap = await rewardRef.get(), usage = snap.exists ? snap.data() : {};
+      const startDate = usage.streakStartDate || istDateKey();
+      const earnings = await db.collection("verifiedTaskEarnings").where("uid", "==", uid).where("status", "==", "VERIFIED").get();
+      const earnedRupees = earnings.docs.reduce((sum, doc) => {
+        const x = doc.data(), date = x.dateKey || (x.createdAt && x.createdAt.toDate ? istDateKey(x.createdAt.toDate()) : "");
+        return date >= startDate && date <= istDateKey() ? sum + (Number(x.amountRupees) || 0) : sum;
+      }, 0);
+      return reply(200, { success: true, enabled, streakDays: Number(usage.streakDays) || 0,
+        lastUsageDate: usage.lastUsageDate || null, earnedRupees, requiredEarnedRupees: 350,
+        rewardRupees: 50, rewardCoins: 1000,
+        eligible: enabled && Number(usage.streakDays) >= 30 && earnedRupees >= 350,
+        claimed: usage.claimed === true });
+    }
+
+    if (action === "claimUsageReward") {
+      const rewardRef = db.collection("usageRewards").doc(uid);
+      const settings = await db.collection("system").doc("usageRewardControls").get();
+      if (settings.exists && settings.data().enabled === false) throw new Error("30-Day Reward is paused.");
+      const snap = await rewardRef.get();
+      if (!snap.exists) throw new Error("30 consecutive days are not complete.");
+      const usage = snap.data(), startDate = usage.streakStartDate || istDateKey(), today = istDateKey();
+      const earnings = await db.collection("verifiedTaskEarnings").where("uid", "==", uid).where("status", "==", "VERIFIED").get();
+      const earnedRupees = earnings.docs.reduce((sum, doc) => {
+        const x = doc.data(), date = x.dateKey || (x.createdAt && x.createdAt.toDate ? istDateKey(x.createdAt.toDate()) : "");
+        return date >= startDate && date <= today ? sum + (Number(x.amountRupees) || 0) : sum;
+      }, 0);
+      if (Number(usage.streakDays) < 30 || earnedRupees < 350) throw new Error("30 consecutive days and ₹350 verified task earnings are required.");
+      const walletRef = db.collection("wallets").doc(uid), ledgerRef = db.collection("coinLedger").doc("usage_reward_" + uid);
+      await db.runTransaction(async tx => {
+        const [latest, wallet, ledger] = await Promise.all([tx.get(rewardRef), tx.get(walletRef), tx.get(ledgerRef)]);
+        if (!latest.exists || latest.data().claimed === true || ledger.exists) throw new Error("Reward already claimed.");
+        if (Number(latest.data().streakDays) < 30) throw new Error("30-day streak is not valid.");
+        const before = wallet.exists ? Number(wallet.data().balanceCoins) || 0 : 0;
+        tx.set(walletRef, { balanceCoins: before + 1000, updatedAt: FV.serverTimestamp() }, { merge: true });
+        tx.update(rewardRef, { claimed: true, claimedAt: FV.serverTimestamp() });
+        tx.create(ledgerRef, { targetUid: uid, amount: 1000, direction: "ADD", balanceBefore: before,
+          balanceAfter: before + 1000, reason: "30-Day Continuous App Usage Reward (₹50)", createdAt: FV.serverTimestamp() });
+      });
+      return reply(200, { success: true, rewardRupees: 50, rewardCoins: 1000 });
+    }
+
     if (action === "submitDeposit") {
       const amountRupees = data.amountRupees;
       const utr = cleanText(data.utr, "UTR", 6, 80);
