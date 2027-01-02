@@ -189,6 +189,22 @@ exports.handler = async (event) => {
       return response(200, { success: true, taskKey, enabled });
     }
 
+    if (action === "adminGetUsageRewardState") {
+      const snap = await db.collection("system").doc("usageRewardControls").get();
+      return response(200, { success: true, enabled: !snap.exists || snap.data().enabled !== false });
+    }
+    if (action === "adminSetUsageRewardState") {
+      const enabled = data.enabled, reason = validateReason(data.reason);
+      if (typeof enabled !== "boolean") throw new Error("enabled must be true or false.");
+      const ref = db.collection("system").doc("usageRewardControls"), auditRef = db.collection("adminAuditLogs").doc();
+      await db.runTransaction(async tx => {
+        tx.set(ref, { enabled, reason, updatedBy: decoded.uid, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        tx.create(auditRef, { action: enabled ? "USAGE_REWARD_START" : "USAGE_REWARD_STOP",
+          target: "30_DAY_USAGE_REWARD", reason, adminUid: decoded.uid, createdAt: FieldValue.serverTimestamp() });
+      });
+      return response(200, { success: true, enabled });
+    }
+
     if (action === "adminListAuditLogs") {
       const limit = Math.min(100, Math.max(1, Number(data.limit) || 50));
       const snap = await db.collection("adminAuditLogs")
