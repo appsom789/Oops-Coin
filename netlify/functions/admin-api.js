@@ -189,6 +189,37 @@ exports.handler = async (event) => {
       return response(200, { success: true, taskKey, enabled });
     }
 
+    if (action === "adminRecordVerifiedTaskEarning") {
+      const uid = typeof data.uid === "string" ? data.uid.trim() : "";
+      const amountRupees = data.amountRupees;
+      const taskName = typeof data.taskName === "string" ? data.taskName.trim() : "";
+      const taskReference = typeof data.taskReference === "string" ? data.taskReference.trim() : "";
+      const idempotencyKey = typeof data.idempotencyKey === "string" ? data.idempotencyKey.trim() : "";
+      const reason = validateReason(data.reason);
+      if (!uid || uid.length > 128) throw new Error("Valid user UID is required.");
+      if (!Number.isSafeInteger(amountRupees) || amountRupees < 1 || amountRupees > 100000) throw new Error("Verified task earning must be ₹1 to ₹1,00,000.");
+      if (taskName.length < 2 || taskName.length > 80) throw new Error("Task name must contain 2 to 80 characters.");
+      if (taskReference.length < 3 || taskReference.length > 120) throw new Error("Task reference must contain 3 to 120 characters.");
+      if (!/^[A-Za-z0-9_-]{12,100}$/.test(idempotencyKey)) throw new Error("A valid unique idempotency key is required.");
+      const earningRef = db.collection("verifiedTaskEarnings").doc("admin_" + idempotencyKey);
+      const auditRef = db.collection("adminAuditLogs").doc();
+      const dateKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      await db.runTransaction(async tx => {
+        const existing = await tx.get(earningRef);
+        if (existing.exists) throw new Error("This task earning has already been recorded.");
+        tx.create(earningRef, {
+          uid, amountRupees, taskName, taskReference, dateKey, status: "VERIFIED",
+          verifiedBy: decoded.uid, reason, idempotencyKey,
+          createdAt: FieldValue.serverTimestamp()
+        });
+        tx.create(auditRef, {
+          action: "TASK_EARNING_VERIFIED", target: uid, amountRupees, taskName,
+          taskReference, reason, adminUid: decoded.uid, createdAt: FieldValue.serverTimestamp()
+        });
+      });
+      return response(200, { success: true, uid, amountRupees, status: "VERIFIED" });
+    }
+
     if (action === "adminGetUsageRewardState") {
       const snap = await db.collection("system").doc("usageRewardControls").get();
       return response(200, { success: true, enabled: !snap.exists || snap.data().enabled !== false });
