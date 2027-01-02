@@ -1,4 +1,5 @@
 const admin = require("firebase-admin");
+const usageRules = require("./usage-reward-rules");
 
 const COINS_PER_RUPEE = 20;
 const DAILY_WITHDRAWAL_CAP_RUPEES = 350;
@@ -117,26 +118,24 @@ exports.handler = async (event) => {
         const today = istDateKey();
         await db.runTransaction(async tx => {
           const snap = await tx.get(rewardRef), old = snap.exists ? snap.data() : {};
-          if (old.lastUsageDate === today) return;
-          const y = new Date(today + "T00:00:00Z"); y.setUTCDate(y.getUTCDate() - 1);
-          const yesterday = y.toISOString().slice(0, 10);
-          const streakDays = old.lastUsageDate === yesterday ? (Number(old.streakDays) || 0) + 1 : 1;
-          tx.set(rewardRef, { uid, lastUsageDate: today, streakDays,
-            streakStartDate: streakDays === 1 ? today : (old.streakStartDate || today),
-            updatedAt: FV.serverTimestamp() }, { merge: true });
+          const next = usageRules.nextStreak(old, today);
+          if (next.alreadyRecorded) return;
+          tx.set(rewardRef, { uid, lastUsageDate: today, streakDays: next.streakDays,
+            streakStartDate: next.streakStartDate, updatedAt: FV.serverTimestamp() }, { merge: true });
         });
       }
       const snap = await rewardRef.get(), usage = snap.exists ? snap.data() : {};
       const startDate = usage.streakStartDate || istDateKey();
       const earnings = await db.collection("verifiedTaskEarnings").where("uid", "==", uid).where("status", "==", "VERIFIED").get();
-      const earnedRupees = earnings.docs.reduce((sum, doc) => {
-        const x = doc.data(), date = x.dateKey || (x.createdAt && x.createdAt.toDate ? istDateKey(x.createdAt.toDate()) : "");
-        return date >= startDate && date <= istDateKey() ? sum + (Number(x.amountRupees) || 0) : sum;
-      }, 0);
+      const earnedRupees = usageRules.totalVerifiedEarnings(
+        earnings.docs.map(doc => doc.data()).map(x => ({
+          ...x, dateKey: x.dateKey || (x.createdAt && x.createdAt.toDate ? istDateKey(x.createdAt.toDate()) : "")
+        })), startDate, istDateKey()
+      );
       return reply(200, { success: true, enabled, streakDays: Number(usage.streakDays) || 0,
         lastUsageDate: usage.lastUsageDate || null, earnedRupees, requiredEarnedRupees: 350,
         rewardRupees: 50, rewardCoins: 1000,
-        eligible: enabled && Number(usage.streakDays) >= 30 && earnedRupees >= 350,
+        eligible: usageRules.isEligible({ enabled, streakDays: usage.streakDays, earnedRupees }),
         claimed: usage.claimed === true });
     }
 
@@ -148,10 +147,11 @@ exports.handler = async (event) => {
       if (!snap.exists) throw new Error("30 consecutive days are not complete.");
       const usage = snap.data(), startDate = usage.streakStartDate || istDateKey(), today = istDateKey();
       const earnings = await db.collection("verifiedTaskEarnings").where("uid", "==", uid).where("status", "==", "VERIFIED").get();
-      const earnedRupees = earnings.docs.reduce((sum, doc) => {
-        const x = doc.data(), date = x.dateKey || (x.createdAt && x.createdAt.toDate ? istDateKey(x.createdAt.toDate()) : "");
-        return date >= startDate && date <= today ? sum + (Number(x.amountRupees) || 0) : sum;
-      }, 0);
+      const earnedRupees = usageRules.totalVerifiedEarnings(
+        earnings.docs.map(doc => doc.data()).map(x => ({
+          ...x, dateKey: x.dateKey || (x.createdAt && x.createdAt.toDate ? istDateKey(x.createdAt.toDate()) : "")
+        })), startDate, today
+      );
       if (Number(usage.streakDays) < 30 || usage.lastUsageDate !== today || earnedRupees < 350) throw new Error("Open the app today and complete 30 consecutive days plus ₹350 verified task earnings.");
       const walletRef = db.collection("wallets").doc(uid), ledgerRef = db.collection("coinLedger").doc("usage_reward_" + uid);
       await db.runTransaction(async tx => {
