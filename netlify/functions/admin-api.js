@@ -201,6 +201,7 @@ exports.handler = async (event) => {
       if (taskName.length < 2 || taskName.length > 80) throw new Error("Task name must contain 2 to 80 characters.");
       if (taskReference.length < 3 || taskReference.length > 120) throw new Error("Task reference must contain 3 to 120 characters.");
       if (!/^[A-Za-z0-9_-]{12,100}$/.test(idempotencyKey)) throw new Error("A valid unique idempotency key is required.");
+      await firebase.auth().getUser(uid);
       const earningRef = db.collection("verifiedTaskEarnings").doc("admin_" + idempotencyKey);
       const auditRef = db.collection("adminAuditLogs").doc();
       const dateKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
