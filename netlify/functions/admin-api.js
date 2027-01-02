@@ -189,6 +189,30 @@ exports.handler = async (event) => {
       return response(200, { success: true, taskKey, enabled });
     }
 
+    if (action === "adminListAuditLogs") {
+      const limit = Math.min(100, Math.max(1, Number(data.limit) || 50));
+      const snap = await db.collection("adminAuditLogs")
+        .orderBy("createdAt", "desc")
+        .limit(limit)
+        .get();
+      const logs = snap.docs.map((doc) => {
+        const item = doc.data();
+        return {
+          id: doc.id,
+          action: item.action || "UNKNOWN",
+          target: item.target || "",
+          targetUid: item.targetUid || "",
+          amount: Number.isSafeInteger(item.amount) ? item.amount : null,
+          balanceBefore: Number.isSafeInteger(item.balanceBefore) ? item.balanceBefore : null,
+          balanceAfter: Number.isSafeInteger(item.balanceAfter) ? item.balanceAfter : null,
+          reason: item.reason || "",
+          adminUid: item.adminUid || "",
+          createdAt: item.createdAt && typeof item.createdAt.toMillis === "function" ? item.createdAt.toMillis() : null
+        };
+      });
+      return response(200, { success: true, logs });
+    }
+
     if (action === "adminAdjustCoins") {
       const {
         targetUid, amount, direction, idempotencyKey
