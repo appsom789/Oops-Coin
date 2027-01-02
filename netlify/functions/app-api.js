@@ -152,7 +152,7 @@ exports.handler = async (event) => {
         const x = doc.data(), date = x.dateKey || (x.createdAt && x.createdAt.toDate ? istDateKey(x.createdAt.toDate()) : "");
         return date >= startDate && date <= today ? sum + (Number(x.amountRupees) || 0) : sum;
       }, 0);
-      if (Number(usage.streakDays) < 30 || earnedRupees < 350) throw new Error("30 consecutive days and ₹350 verified task earnings are required.");
+      if (Number(usage.streakDays) < 30 || usage.lastUsageDate !== today || earnedRupees < 350) throw new Error("Open the app today and complete 30 consecutive days plus ₹350 verified task earnings.");
       const walletRef = db.collection("wallets").doc(uid), ledgerRef = db.collection("coinLedger").doc("usage_reward_" + uid);
       await db.runTransaction(async tx => {
         const [latest, wallet, ledger] = await Promise.all([tx.get(rewardRef), tx.get(walletRef), tx.get(ledgerRef)]);
