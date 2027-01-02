@@ -254,7 +254,7 @@ async function loadSectionData(v){
    const r=await appApi("listAgentOrders"),el=$("agentOrders");if(el)el.innerHTML='<h3>Your package requests</h3>'+((r.orders||[]).map(x=>c(x.agents+' agents · ₹'+x.priceRupees+'<br>Status: '+escHtml(x.status))).join('')||c('No package requests yet.'));
   }
   if(v==="high"){
-   const r=await appApi("listTasks"),el=$("backendTaskCatalog");if(el)el.innerHTML=(r.items||[]).map(x=>c('<b>'+escHtml(x.title)+'</b><p>'+escHtml(x.description)+'</p><small>₹'+x.rewardRupees+'</small><textarea id="proof_'+escHtml(x.id)+'" rows="2" placeholder="Task proof / reference"></textarea>'+btn('Submit task','submitTaskProof("'+escHtml(x.id)+'")')).join('')||c('No active tasks published yet.');
+   const r=await appApi("listTasks"),el=$("backendTaskCatalog");if(el)el.innerHTML=(r.items||[]).map(x=>c('<b>'+escHtml(x.title)+'</b><p>'+escHtml(x.description)+'</p><small>₹'+x.rewardRupees+'</small><textarea id="proof_'+escHtml(x.id)+'" rows="2" placeholder="Task proof / reference"></textarea>'+btn('Submit task','submitTaskProof("'+escHtml(x.id)+'")'))).join('')||c('No active tasks published yet.');
   }
  }catch(e){
   const ids={Profile:"profileStatus",Refer:"referralData",tasks:"myTaskList",bot:"botTaskList",Leaderboard:"leaderboardData",agents:"agentOrders",high:"backendTaskCatalog",Notifications:"notificationsList"};
